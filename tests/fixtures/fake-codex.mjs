@@ -13,6 +13,8 @@
 //                   says in its answer what it was granted
 //
 // With FAKE_CODEX_RESUME_FAILS=1, thread/resume fails, as for a session that is gone.
+// FAKE_CODEX_PROJECTS holds, as JSON, the projects project/list answers with; without it
+// the request is refused, as by a Codex that has none.
 //
 // It also records the settings each thread was opened with, in FAKE_CODEX_RECORD if set.
 import fs from "node:fs";
@@ -93,8 +95,11 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
       if (process.env.FAKE_CODEX_RESUME_FAILS === "1") return send({ id: message.id, error: { code: -32600, message: "no rollout found for thread" } });
     // falls through
     case "thread/start":
-      record({ method: message.method, sandbox: message.params.sandbox, approvalsReviewer: message.params.approvalsReviewer });
+      record({ method: message.method, sandbox: message.params.sandbox, approvalsReviewer: message.params.approvalsReviewer, projectId: message.params.projectId ?? null });
       return send({ id: message.id, result: { thread: { id: MAIN }, model: "fake-model", reasoningEffort: "xhigh" } });
+    case "project/list":
+      if (!process.env.FAKE_CODEX_PROJECTS) return send({ id: message.id, error: { code: -32601, message: "Method not found" } });
+      return send({ id: message.id, result: { data: JSON.parse(process.env.FAKE_CODEX_PROJECTS), nextCursor: null } });
     case "turn/steer":
       steered.push(message.params.input?.[0]?.text ?? "");
       return send({ id: message.id, result: { turnId: TURN } });

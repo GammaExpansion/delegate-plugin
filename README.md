@@ -124,6 +124,8 @@ An option on the first line that is not in this table is an error, and nothing i
 
 One subagent is one conversation with the backend. Claude continues it with SendMessage, and the backend remembers the whole conversation. Several can run side by side, in the foreground or the background. Each subagent's backend session is kept in the plugin's store, so continuing the subagent continues the same backend session.
 
+A new Codex conversation is put into the Codex project its folder belongs to: the project, as Codex's own apps list them, with a folder that is the delegate's working directory or holds it. Codex does not go by a thread's directory, so without this every conversation the plugin starts lands in "Recents". Where no project has that folder, it still does; the plugin makes no project. This uses a part of Codex's app-server that is marked experimental.
+
 Every report prints the backend's own id for the conversation, as `session: <id>` under the headline. That id outlives the Claude session: in a later one, start a new delegate with `--resume <id>` on the first line and it continues that conversation; follow-ups then go by SendMessage as usual. Keep the id if a conversation is meant to last, for example a reviewer that should remember earlier rounds. A session named this way must be there: if the backend cannot load it, the turn fails with the backend's own message and no new session is started. One subagent is one conversation, so a different `--resume` sent to a subagent that already has one is refused. With `--resume` and no `--model`, the backend picks the model.
 
 ### When a turn is cut off

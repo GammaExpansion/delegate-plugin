@@ -5,6 +5,9 @@
 // goes to `onApproval` with Codex's own answers to choose from (DECISIONS); without it, or
 // without a choice, it is declined. Codex records a declined step as declined and carries
 // on, which is how it ends up in the result.
+import fs from "node:fs";
+import path from "node:path";
+
 import { execCommandSync } from "../command.mjs";
 import { afterAbort, CANCEL_GRACE_MS } from "../abort.mjs";
 import { StdioRpcClient } from "../rpc.mjs";
@@ -70,12 +73,57 @@ const SANDBOX_POLICY = {
 };
 
 
-async function handshake(client) {
+/**
+ * `experimental` opts the connection into Codex's experimental requests and fields. A turn
+ * needs it for one thing, to put a new thread into a project (projectFor).
+ */
+async function handshake(client, { experimental = false } = {}) {
   await client.request("initialize", {
     clientInfo: CLIENT_INFO,
-    capabilities: { experimentalApi: false, requestAttestation: false, optOutNotificationMethods: QUIET_NOTIFICATIONS }
+    capabilities: { experimentalApi: experimental, requestAttestation: false, optOutNotificationMethods: QUIET_NOTIFICATIONS }
   });
   client.notify("initialized");
+}
+
+/** A path for comparing: resolved through links where it exists, and without regard to case on Windows. */
+function comparable(target) {
+  let resolved = path.resolve(target);
+  try {
+    resolved = fs.realpathSync(resolved);
+  } catch {
+    // A folder that is gone is compared as it is written.
+  }
+  return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+}
+
+/**
+ * The Codex project a new thread in `cwd` belongs to: the one with a folder that is `cwd`
+ * or holds it, the nearest where several do. Codex's apps list a project's threads under
+ * it, and a thread that names no project among "Recents": Codex does not go by the
+ * thread's directory. Null where no project has that folder, or where this Codex has no
+ * projects to ask about; no project is made here.
+ */
+async function projectFor(client, cwd) {
+  try {
+    const here = comparable(cwd);
+    let best = null;
+    let cursor = null;
+    do {
+      const page = await client.request("project/list", { limit: 100, ...(cursor ? { cursor } : {}) });
+      for (const project of page?.data ?? []) {
+        for (const root of project.roots ?? []) {
+          if (typeof root?.path !== "string") continue;
+          const folder = comparable(root.path);
+          const holds = here === folder || here.startsWith(folder.endsWith(path.sep) ? folder : `${folder}${path.sep}`);
+          if (holds && (best === null || folder.length > best.length)) best = { id: project.id, length: folder.length };
+        }
+      }
+      cursor = page?.nextCursor ?? null;
+    } while (cursor);
+    return best?.id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 function describeChange(change) {
@@ -480,7 +528,7 @@ export const codexBackend = {
     signal?.addEventListener("abort", interrupt, { once: true });
 
     try {
-      await handshake(client);
+      await handshake(client, { experimental: true });
 
       const threadParams = {
         cwd,
@@ -503,7 +551,11 @@ export const codexBackend = {
           throw new Error(`Codex could not resume session ${resumeSessionId}: ${error?.message ?? error}. The turn was not run, and no new session was started in its place. If another turn is still using that session, wait for it to end; if the session is gone, only a new delegate, with a new conversation, can go on.`);
         }
       }
-      opened ??= await client.request("thread/start", { ephemeral: false, ...threadParams });
+      if (!opened) {
+        // A new conversation goes into the project its folder belongs to, if there is one.
+        const projectId = await projectFor(client, cwd);
+        opened = await client.request("thread/start", { ephemeral: false, ...threadParams, ...(projectId ? { projectId } : {}) });
+      }
       threadId = opened?.thread?.id ?? resumeSessionId;
       const usedModel = opened?.model ?? opened?.thread?.model ?? model ?? null;
       // The effort this turn runs at: the one asked for, or the one Codex opened the thread with.

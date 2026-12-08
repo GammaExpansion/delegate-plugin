@@ -419,6 +419,27 @@ test("a turn whose bridge was killed is on record as failed, not as running for 
   assert.match(ask("status", id).out, /· failed · [^\n]*\n[\s\S]*error: The turn's process ended without recording a result/);
 });
 
+test("a new Codex thread joins the project its folder belongs to, the nearest one, and none where no project has it", async () => {
+  const run = async (projects) => {
+    const record = path.join(scratch, `codex-project-${Math.random().toString(36).slice(2)}.jsonl`);
+    const env = { FAKE_CODEX_SCENARIO: "normal", FAKE_CODEX_RECORD: record };
+    if (projects) env.FAKE_CODEX_PROJECTS = JSON.stringify(projects);
+    const { result } = await runTurn({ backend: "codex", permission: "read-only" }, { env });
+    assert.equal(result.result.status, "completed");
+    return JSON.parse(fs.readFileSync(record, "utf8").trim().split("\n")[0]).projectId;
+  };
+  const elsewhere = { id: "p-elsewhere", name: "Elsewhere", roots: [{ path: path.join(os.tmpdir(), "no-such-folder") }] };
+  const parent = { id: "p-parent", name: "Parent", roots: [{ path: path.dirname(scratch) }] };
+  const here = { id: "p-here", name: "Here", roots: [{ path: scratch }] };
+  // A folder whose name only begins like this one is another folder.
+  const lookalike = { id: "p-lookalike", name: "Lookalike", roots: [{ path: scratch.slice(0, -1) }] };
+  assert.equal(await run([elsewhere, parent, here, lookalike]), "p-here");
+  assert.equal(await run([elsewhere, parent, lookalike]), "p-parent");
+  assert.equal(await run([elsewhere, lookalike]), null);
+  // A Codex with no projects to ask about: the turn runs all the same.
+  assert.equal(await run(null), null);
+});
+
 test("a session takes one turn at a time: a second turn on it is refused while the first runs", async () => {
   let second = null;
   const first = await runTurn(

@@ -1,0 +1,25 @@
+# Known limitations
+
+The short list is in the [README](../README.md#things-to-know). This is all of them.
+
+- Mods are an early-access part of Claude Code, and their API may change between releases.
+- In auto mode the report goes through Claude Code's internal hand-back tool, which is not part of the documented API.
+- A turn lives inside its subagent. Stopping the subagent, a reload or an update of the plugin, or quitting Claude Code ends the turn in flight, and a stopped turn hands back no report. The backend's session stays: continue it with SendMessage, or in a later Claude session with `--resume` and the id from an earlier report.
+- The records of turns are for looking, not for running: `status` and `result` show a turn, but nothing can take a stopped turn up where it left off, other than continuing its conversation.
+- In auto mode a report longer than 20,000 characters, and one the model did not hand back unchanged, arrives under a note that the auto mode classifier was unavailable when reviewing the subagent's work. The note is accurate: that report was not reviewed by Claude Code, and Claude is told to check it. In other modes no such review runs and no note appears.
+- In auto mode each turn makes one call of the agent type's model (Sonnet) to hand its report back, which is billed like any subagent's call. In other modes no model is called.
+- The subagent's panel names the model of the agent type (Sonnet), not the backend's model. The report's headline names the real one.
+- A turn's rows are shell commands, and the agent types list the Bash tool for them. The only command a delegate's subagent runs is the plugin's own `wait`; any other Bash call of it is refused. Where that command cannot run (plan mode, or a shell without `node`), the plugin answers the rows itself: they still show in the subagent, but not among its tasks.
+- A message sent to a delegate while its turn runs is not passed on to the backend. The report names it, so that it can be sent again.
+- A turn that nothing follows for four minutes is stopped by its bridge, with a note in its record. That is how a turn ends when its subagent went away between two steps; a machine that slept is not counted.
+- Claude Code's question dialog always has a field for text; it cannot be left out.
+- What you set up in a backend itself still applies on top of the mode's option: Codex's exec-policy rules and MCP approval settings, agy's allow-lists. A mode is not a guarantee against them.
+- A delegate's answer is passed on as it is, after the plugin's own lines, so it could imitate a `note:` line. Claude is told to treat it as another model's work.
+- In Claude Code on the web, choosing "Accept edits" was seen to reach the plugin as default mode, so the delegate ran with the default mode's option.
+- Codex's "don't ask again in this session" lasts one task, since each task starts a new Codex process.
+- agy runs a slow command in the background and ends its turn before the command has finished. The turn waits for it to carry on, up to 30 minutes without a sign of life (`DELEGATE_AGY_BACKGROUND_WAIT_SEC`) or two hours in all (`DELEGATE_AGY_BACKGROUND_MAX_SEC`). What agy had said by then is the answer, with a note.
+- A command agy starts to keep running (a server, an emulator) is not waited for, and keeps running after the turn. The report names it.
+- agy answers a resumed session's `session/load` while it is still replaying the history, so a resumed turn waits for a second of quiet before it sends the prompt.
+- Below `full-access`, Codex cannot commit inside a worktree: its sandbox does not include the main repository's `.git` directory.
+- agy's default model may not be available on every account or gateway; name one with `--model` if a task fails with "not found".
+- Tested on Linux with codex-cli 0.171.0 and agy 1.5.15. `codex app-server` is marked experimental upstream. Windows and `claude -p` were not tested with this version.

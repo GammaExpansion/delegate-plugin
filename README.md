@@ -146,7 +146,7 @@ If the backend cannot load the session any more, the turn fails and says so. Tha
 
 ### Progress and reports
 
-A delegate's task is listed under a title that names its model: with `--model` on the prompt's first line, Claude's "Codex: review the diff" is shown as "Codex (gpt-6.2-astra xHigh): review the diff". While it works, the line under its Agent row says who it is and what it did last:
+A delegate's task is listed under a title that names its model: with `--model` on the prompt's first line, Claude's "Codex: review the diff" is shown as "Codex (gpt-6.2-astra xHigh): review the diff". The title is set when the delegate starts, and Claude Code keeps it: a later turn on another model is named in the line under the row and in the report, not in the title. While it works, the line under its Agent row says who it is and what it did last:
 
 ```text
 ⎿ Codex (gpt-6.2-astra) · 12s · command completed (exit 0): cat src/auth.ts

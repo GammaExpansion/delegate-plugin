@@ -712,7 +712,8 @@ export const register: Register = on => {
   // which model each delegate is on.
   on('agent.spawn', async ($, e, next) => {
     const backend = backendOfType(e.subagentType)
-    const leading = backend === undefined ? null : takeOptions(e.prompt)
+    // A continued delegate keeps the title it started with: Claude Code ignores a rewrite then.
+    const leading = backend === undefined || e.resume !== undefined ? null : takeOptions(e.prompt)
     const spawned = await next(
       backend === undefined || leading === null || 'error' in leading
         ? e

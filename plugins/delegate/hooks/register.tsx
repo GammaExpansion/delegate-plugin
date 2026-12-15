@@ -774,7 +774,9 @@ export const register: Register = on => {
       if (kind === 'run' && run.runsRows && !next.signal.aborted) {
         await run.control?.follow()
         const ran = await next(e)
-        const mark = /\[delegate\] (\w+) · next (\d+)\s*$/.exec('result' in ran ? (printed(ran.result) ?? '') : '')
+        // The command exits with 1 for a stretch in which a step failed: the row is then an
+        // error, whose text is read in place of a result.
+        const mark = /\[delegate\] (\w+) · next (\d+)\s*$/m.exec(ran.isError === true ? (ran.text ?? '') : 'result' in ran ? (printed(ran.result) ?? '') : '')
         if (mark !== null) {
           run.offset = Number(mark[2])
           if (mark[1] !== 'running') await settleSoon($, run, 5000)

@@ -61,6 +61,8 @@ Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
 
 A row's title is what the delegate had just done when the row began, and what the row holds is the delegate's log for that stretch. A turn's first minute is shown step by step; a long turn makes about one row a minute. Each row is a shell command, which is the kind of row Claude Code titles with a description and lists among an agent's tasks. The command is the plugin's own: `bridge.mjs wait`, which waits until the delegate has done something more and prints that stretch of its log. It is allowed without a question, and it is the only command a delegate's subagent can run.
 
+A row in whose stretch a step failed is shown as failed, as a failed command of Claude's own subagent is: a command that exited with another code than 0, a tool call that failed, a step that was declined. The row's title is still what came before it; the step that failed is in what the row holds.
+
 Its report is a headline that ends with the turn's id, the backend's id for the conversation, any notes, what was declined, and then the delegate's answer as it gave it:
 
 ```text

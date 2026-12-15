@@ -487,6 +487,25 @@ test("wait --text prints the log as it is and then where it got to, from a shell
   assert.equal(ask("wait", jobId, "--from", String(next), "--text").out, `[delegate] completed · next ${next}`);
 });
 
+test("wait --text exits with 1 for a stretch in which a step failed, and with 0 for the stretch after it", async () => {
+  const { events } = await runTurn(
+    { backend: "codex", permission: "read-only", approvals: "ask" },
+    {
+      env: { FAKE_CODEX_SCENARIO: "approval" },
+      onEvent: (event, ctx) => event.type === "approval" && answer(ctx, event.id, { choice: "decline" })
+    }
+  );
+  const { jobId, jobDir } = events.find((event) => event.type === "ready");
+  const wait = (from) => spawnSync(process.execPath, [BRIDGE, "wait", jobId, "--from", String(from), "--dir", jobDir, "--text"], { encoding: "utf8" });
+  const whole = wait(0);
+  assert.match(whole.stdout, /^\[\d\d:\d\d:\d\d\] command declined: touch b\.txt$/m);
+  assert.equal(whole.status, 1);
+  const next = Number(/next (\d+)\n$/.exec(whole.stdout)[1]);
+  assert.equal(wait(next).status, 0);
+  // Asked for as JSON, as the plugin does where a row runs no command, it is no error.
+  assert.equal(ask("wait", jobId, "--from", "0").code, 0);
+});
+
 test("wait holds on while a turn runs, and returns once there is news", async () => {
   let waited = null;
   await runTurn(

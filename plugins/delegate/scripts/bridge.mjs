@@ -15,7 +15,8 @@
 //                               waits until the turn's log has something new, or the turn
 //                               is over, and prints { status, nextOffset, text } as JSON.
 //                               With --text it prints that stretch of the log as it is,
-//                               and then one line, "[delegate] <status> · next <offset>".
+//                               and then one line, "[delegate] <status> · next <offset>",
+//                               and exits with 1 when a step in that stretch failed.
 //                               That is the command a turn's rows run: one row, one wait.
 //
 // `run` keeps a record and a log of its turn on disk as it goes (lib/state.mjs), which is
@@ -378,6 +379,12 @@ function settleMsFor(job) {
   return envMs("DELEGATE_ROW_SETTLE_MS", ageMs < 60_000 ? 4_000 : ageMs < 300_000 ? 15_000 : 45_000);
 }
 
+/**
+ * The first line of a log entry for a step that failed or was declined, or a command that
+ * exited with another code than 0. Only an entry's first line starts with its time.
+ */
+const FAILED_STEP = /^\[\d\d:\d\d:\d\d\] \w+(?: (?:failed|declined)(?: \(exit [^)]*\))?| (?:\w+ )?\(exit -?[1-9]\d*\)): /m;
+
 async function cmdWait([id, ...rest]) {
   const valueOf = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
   const from = Math.max(0, Number(valueOf("--from")) || 0);
@@ -399,9 +406,14 @@ async function cmdWait([id, ...rest]) {
   }
   const status = found ? found.job.status : "unknown";
   const { text, nextOffset } = found ? readLogFrom(found.home, id, from) : { text: "", nextOffset: from };
-  if (asText) process.stdout.write(`${text}[delegate] ${status} · next ${nextOffset}\n`);
-  else console.log(JSON.stringify({ status, nextOffset, text }));
-  return 0;
+  if (!asText) {
+    console.log(JSON.stringify({ status, nextOffset, text }));
+    return 0;
+  }
+  process.stdout.write(`${text}[delegate] ${status} · next ${nextOffset}\n`);
+  // A row whose stretch holds a step that failed is shown as failed, as a failed command of
+  // Claude's own subagent is: that is what the exit code is for.
+  return FAILED_STEP.test(text) ? 1 : 0;
 }
 
 async function main() {

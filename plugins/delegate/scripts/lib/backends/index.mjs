@@ -27,8 +27,11 @@ import { codexBackend } from "./codex.mjs";
  *           allow by itself. Resolves to the id of one of `request.choices` (null
  *           declines), or to `{ text }`, the
  *           user's own words: the request is declined and the words are passed on to the
- *           agent, during the turn where it takes them (Codex) and after it otherwise.
- *           Left out, every such request is declined.
+ *           agent, which goes on with them. Left out, every such request is declined.
+ * @property {(say: (text: string) => Promise<boolean>) => void} [onListening]
+ *           Called once the agent is at work, and maybe again later in the turn, with the
+ *           function that says something more to it: `say` steers the running turn, or opens
+ *           another where it has just ended, and resolves to whether the agent was told.
  *
  * @typedef {object} ApprovalRequest
  * @property {string} kind            "command" | "edit" | "execute" | "approval" | ...

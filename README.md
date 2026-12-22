@@ -165,6 +165,8 @@ Keep **native** in the H1. It earns its place as both a differentiator and a sea
 …
 ```
 
+**Steering while it works.** Changed your mind? Say so, and Claude passes it on to the delegate in the middle of its turn. It adjusts and carries on.
+
 **Steering from the question.** When a delegate asks for permission, the question opens in Claude Code with the agent's own answers. Type instead of picking one, and your words go to the delegate.
 
 **Turns on record.** The last 50 turns of each repository are kept. `/delegate:status` lists them, `/delegate:result` prints one in full, and you can simply ask: "how far is the Codex review?"

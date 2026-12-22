@@ -9,6 +9,10 @@
 //   normal          the turn is reported as finished right after the final answer
 //   approval        Codex asks to run a command, and says in its answer what it was told,
 //                   and any message it was sent with turn/steer while it waited after a no
+//   steer           a command runs until a message comes with turn/steer, and the final
+//                   answer repeats it; the turn is slow to be reported as finished
+//   steer-late      turn/steer is refused, because the turn has just ended; the message
+//                   then opens a second turn, whose answer repeats it
 //   permissions     Codex asks for more permissions (item/permissions/requestApproval), and
 //                   says in its answer what it was granted
 //
@@ -37,6 +41,10 @@ function askApproval() {
 }
 
 const steered = [];
+let turns = 0;
+
+const finalAnswer = (text) => notify("item/completed", { threadId: MAIN, turnId: TURN, item: { id: `f${text.length}`, type: "agentMessage", phase: "final_answer", text } });
+const endTurn = () => notify("turn/completed", { threadId: MAIN, turn: { id: `turn-${turns}`, status: "completed" } });
 
 async function afterApproval(decision) {
   // After a no, a message may follow with turn/steer: give it time to arrive.
@@ -54,8 +62,15 @@ const record = (entry) => {
 
 const PERMISSIONS_ID = 901;
 
-async function playTurn() {
+async function playTurn(input) {
   if (scenario === "approval") return askApproval();
+  if (scenario === "steer" || (scenario === "steer-late" && turns === 1)) {
+    return notify("item/started", { threadId: MAIN, turnId: TURN, item: { id: "s1", type: "commandExecution", command: "npm test", status: "inProgress" } });
+  }
+  if (scenario === "steer-late") {
+    finalAnswer(`second turn: ${input}`);
+    return endTurn();
+  }
   if (scenario === "permissions") {
     return send({
       id: PERMISSIONS_ID,
@@ -101,11 +116,26 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
       if (!process.env.FAKE_CODEX_PROJECTS) return send({ id: message.id, error: { code: -32601, message: "Method not found" } });
       return send({ id: message.id, result: { data: JSON.parse(process.env.FAKE_CODEX_PROJECTS), nextCursor: null } });
     case "turn/steer":
+      if (scenario === "steer-late") {
+        finalAnswer("first turn");
+        endTurn();
+        return send({ id: message.id, error: { code: -32600, message: "no active turn to steer" } });
+      }
       steered.push(message.params.input?.[0]?.text ?? "");
+      if (scenario === "steer") {
+        // The final answer was on its way already; Codex takes the message in all the same.
+        finalAnswer("not yet steered");
+        send({ id: message.id, result: { turnId: TURN } });
+        return void later(2000).then(() => {
+          finalAnswer(`steered: ${steered.join(" | ")}`);
+          endTurn();
+        });
+      }
       return send({ id: message.id, result: { turnId: TURN } });
     case "turn/start":
-      send({ id: message.id, result: { turn: { id: TURN } } });
-      return void playTurn();
+      turns += 1;
+      send({ id: message.id, result: { turn: { id: `turn-${turns}` } } });
+      return void playTurn(message.params.input?.[0]?.text ?? "");
     default:
       return send({ id: message.id, result: {} });
   }

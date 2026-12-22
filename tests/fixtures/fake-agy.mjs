@@ -14,8 +14,10 @@
 //   declined     agy asks to run a command, never reports the call as ended, and ends
 //                its turn without a word; told that nobody can approve, it answers
 //   ask          agy asks to run a command; allowed, it runs it and answers, and refused,
-//                it behaves as in "declined"; sent the user's words after the turn, it
-//                answers with them
+//                it behaves as in "declined"; sent the user's words, it answers with them
+//   steer        a command runs until a second prompt comes; agy ends the first one at
+//                once, finishes the command, and its answer to the second repeats it
+//   steer-refused  the second prompt is refused, and the first is answered as usual
 //   ask-always   the same, but agy offers only "Always allow" and no refusal
 //
 // With FAKE_AGY_LOAD_FAILS=1, session/load fails, as for a session that is gone.
@@ -81,6 +83,25 @@ async function playTurn(id) {
   if (scenario === "replay-late") {
     await later(500); // A model takes its time, so history still on its way would land in this turn.
     return answer(id, "NEW ANSWER");
+  }
+  if (scenario.startsWith("steer")) {
+    if (prompts === 1) {
+      firstPromptId = id;
+      say("Started the tests.");
+      return tool("in_progress", true);
+    }
+    if (scenario === "steer-refused") {
+      send({ id, error: { code: -32603, message: "busy" } });
+      await later(300);
+      tool("completed");
+      stepEnds();
+      return answer(firstPromptId, "Tests passed: 40/40");
+    }
+    endTurn(firstPromptId);
+    await later(300);
+    tool("completed");
+    stepEnds();
+    return answer(id, `Heard: ${lastPrompt}`);
   }
   if (scenario === "daemon") {
     tool("in_progress", true, { title: "npm run dev", rawInput: { CommandLine: "npm run dev", IsDaemon: true, WaitMsBeforeAsync: 500 } });

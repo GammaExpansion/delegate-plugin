@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { titleOf } from '../hooks/agents'
-import { deliveredText } from '../hooks/answer'
+import { deliveredText, noticeOf } from '../hooks/answer'
 import { takeOptions } from '../hooks/options'
 import { askedFor, covers, describe, grantFor } from '../hooks/permissions'
 
@@ -126,4 +126,14 @@ test('a message typed to a delegate is taken out of what Claude Code writes arou
   expect(deliveredText('')).toBe('')
   // Tags in the message itself are the person's own words.
   expect(deliveredText(typed('Look for <system-reminder> in x.ts'))).toBe('Look for <system-reminder> in x.ts')
+})
+
+test('a long report is handed back as a notice that says where it is, a short one as it is', async () => {
+  const head = '[delegate] Codex Agent (gpt-6.2-astra low) · completed · 9s · read-only · task-abc123\nsession: 01a2'
+  expect(noticeOf(`${head}\n\nDone.`)).toBe(`${head}\n\nDone.`)
+  const notice = noticeOf(`${head}\nnote: something\n\n${'word '.repeat(400)}`)
+  expect(notice).toBe(`${head}\n\nThe turn has ended. Its full report is on record: the delegate plugin's result tool prints it for task-abc123.`)
+  // Without a record there is nowhere else to read it.
+  const failed = `[delegate] Codex Agent · failed\nerror: ${'word '.repeat(400)}`
+  expect(noticeOf(failed)).toBe(failed)
 })

@@ -39,7 +39,7 @@ The delegate finishes the step it is on and goes on from what you said. If it an
 Codex (gpt-6.2-astra) · 41s · passed a message on to Codex: leave the tests alone
 ```
 
-A message that comes just as the delegate finishes is not lost: the delegate goes on with it in the same conversation before the subagent ends. One report answers it all, with a second headline for such an extra turn. Once you have typed to a delegate yourself, its last words are shown in the subagent too, and not in the report alone.
+A message that comes just as the delegate finishes is not lost: the delegate goes on with it in the same conversation before the subagent ends. One report answers it all, with a second headline for such an extra turn. The delegate's last words are shown in the subagent too, and not in the report alone.
 
 Options on the message's first line have no effect, since they are read when a turn starts; the report says so.
 

@@ -28,7 +28,12 @@ Every report prints the backend's own id for the conversation, as `session: <id>
 
 ### Talking to a delegate while it works
 
-A message sent to a delegate that is still working goes into the turn it is running. Tell Claude "tell Codex to leave the tests alone", and Claude sends it on with SendMessage; the delegate finishes the step it is on and goes on from what you said. The next row's title shows that it has been told:
+A message sent to a delegate that is still working goes into the turn it is running. There are two ways to send one:
+
+- Tell Claude: "tell Codex to leave the tests alone". Claude sends it on with SendMessage, and it arrives within seconds.
+- Open the subagent and type to it yourself. Claude Code delivers that when the row in progress ends: seconds in a young turn, up to about a minute in a long one, and a minute and a half while the delegate shows nothing new.
+
+The delegate finishes the step it is on and goes on from what you said. The next row's title shows that it has been told:
 
 ```text
 Codex (gpt-6.2-astra) · 41s · passed a message on to Codex: leave the tests alone

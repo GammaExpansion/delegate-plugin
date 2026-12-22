@@ -24,7 +24,7 @@
 import type { EngineInterface, Register, TurnStepChunk, TurnStepInput, TurnStepResult } from 'claude-code'
 import type { Progress, SpawnRecord, TurnRecord } from '../types'
 import { AGENT_NAME, AGENT_SPECS, BACKENDS, PRODUCT, backendOfType, labelOf, titleOf } from './agents'
-import { endTurn, handBack, handBackFailed, latestMessage, row, say } from './answer'
+import { deliveredText, endTurn, handBack, handBackFailed, latestMessage, row, say } from './answer'
 import { oneLine, runTurn, type ApprovalAnswer, type ApprovalRequest, type TurnControl } from './bridge'
 import { takeOptions } from './options'
 import { askedFor, covers, describe, grantFor, type Allowance, type Backend, type Grant } from './permissions'
@@ -64,6 +64,8 @@ type Run = {
   messages: { said: string; text: string; told: boolean; note: string | null }[]
   /** Messages that could not be passed on at all, as the report says it. */
   refused: string[]
+  /** Messages seen at `session.receive` whose row in the conversation is still to come. */
+  received: { kind: string; text: string }[]
   stopped: boolean
   /** Whether the report goes back through the hand-back tool (auto mode), once that is known. */
   viaTool: boolean | null
@@ -440,6 +442,7 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     runsRows: true,
     messages: [],
     refused: [],
+    received: [],
     stopped: false,
     viaTool: null,
     reportRow: null,
@@ -764,8 +767,25 @@ export const register: Register = on => {
   on('session.receive', async ($, e, next) => {
     const received = await next(e)
     const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
-    if (run !== undefined && e.origin.kind !== 'task-notification' && received.text !== undefined) passOn(run, received.text)
+    if (run !== undefined && e.origin.kind !== 'task-notification' && received.text !== undefined) {
+      run.received.push({ kind: e.origin.kind, text: received.text })
+      passOn(run, received.text)
+    }
     return received
+  }).catch(($, e, next) => next(e))
+
+  // What a person types to a delegate in its own view raises no session.receive: it is seen
+  // only as the row it becomes. A message that did come that way becomes such a row too, and
+  // is not passed on twice.
+  on('session.append', { door: 'delivery' }, async ($, e, next) => {
+    const appended = await next(e)
+    const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
+    if (run === undefined || e.message.name !== 'queued_command' || e.origin.kind === 'task-notification') return appended
+    const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
+    const seen = run.received.findIndex(({ kind, text }) => kind === e.origin.kind || said.includes(text.trim()))
+    if (seen >= 0) run.received.splice(seen, 1)
+    else if (said !== '') passOn(run, said)
+    return appended
   }).catch(($, e, next) => next(e))
 
   on('turn.step', async function* ($, e, next) {
@@ -815,7 +835,7 @@ export const register: Register = on => {
           return ran
         }
         // Claude Code moved the row to the background, to let a message for the delegate in:
-        // it has been passed on (session.receive, below), and the next row goes on from here.
+        // it has been passed on (session.receive, above), and the next row goes on from here.
         if ('result' in ran && isMovedToBackground(ran.result)) return ran
         // Refused, or it did not run as meant (plan mode, no node in that shell): the
         // rows of this turn are answered here from now on.

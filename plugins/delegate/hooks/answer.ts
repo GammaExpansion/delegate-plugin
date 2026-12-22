@@ -95,3 +95,16 @@ export async function latestMessage($: EngineInterface, agentId: string): Promis
   }
   return ''
 }
+
+/**
+ * What was said, out of the text Claude Code puts around a message that arrives while its
+ * reader works. Where that wording is not the known one, the message stays inside it.
+ */
+export function deliveredText(row: string): string {
+  return row
+    .replace(/<\/?system-reminder\b[^>]*>/g, '')
+    .trim()
+    .replace(/^The [^\n]* while you were working:\n/, '')
+    .replace(/\n\n(?:This is how Claude Code surfaces|Address (?:this|the message above))[^\n]*$/, '')
+    .trim()
+}

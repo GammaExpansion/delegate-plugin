@@ -1,6 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { titleOf } from '../hooks/agents'
+import { deliveredText } from '../hooks/answer'
 import { takeOptions } from '../hooks/options'
 import { askedFor, covers, describe, grantFor } from '../hooks/permissions'
 
@@ -112,4 +113,15 @@ test("a delegate's title is its short name, the model its prompt asks for, and C
   expect(titleOf('codex', 'Codex Agent: review token refresh', null, 'high')).toBe('Codex: review token refresh')
   // A model Claude already wrote is not written twice.
   expect(titleOf('agy', 'Gemini Agent (gemini-4-carbon-high) - AND-5c', 'gemini-4-carbon-high', null)).toBe('Gemini (gemini-4-carbon-high) - AND-5c')
+})
+
+test('a message typed to a delegate is taken out of what Claude Code writes around it', async () => {
+  const typed = (said: string) =>
+    `<system-reminder>\nThe user sent a new message while you were working:\n${said}\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn. Address the message above as you continue this turn.\n</system-reminder>`
+  expect(deliveredText(typed('Hi'))).toBe('Hi')
+  expect(deliveredText(typed('Stop.\n\nThen say why.'))).toBe('Stop.\n\nThen say why.')
+  expect(deliveredText('<system-reminder id="83">\nThe coordinator sent a message while you were working:\nHi\n\nAddress this before completing your current task.\n</system-reminder id="83">')).toBe('Hi')
+  // Wording it does not know stays, with the message inside.
+  expect(deliveredText('<system-reminder>\nA person says:\nHi\n</system-reminder>')).toBe('A person says:\nHi')
+  expect(deliveredText('')).toBe('')
 })

@@ -165,7 +165,7 @@ Keep **native** in the H1. It earns its place as both a differentiator and a sea
 …
 ```
 
-**Steering while it works.** Changed your mind? Say so, and Claude passes it on to the delegate in the middle of its turn. It adjusts and carries on.
+**Steering while it works.** Changed your mind? Say so to Claude, or open the subagent and type to it. Your words reach the delegate in the middle of its turn. It adjusts and carries on.
 
 **Steering from the question.** When a delegate asks for permission, the question opens in Claude Code with the agent's own answers. Type instead of picking one, and your words go to the delegate.
 

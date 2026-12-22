@@ -34,6 +34,8 @@ sequenceDiagram
 ```text
 plugins/delegate/
 ├── .claude-plugin/plugin.json
+├── .codex-plugin/plugin.json   the same plugin in Codex: names codex/, and keeps Codex from hooks/ and commands/
+├── codex/                      the Codex half: MCP server, its turns, sandbox → option, skill
 ├── hooks/
 │   ├── register.tsx     the hooks: agent types, turn.step, questions, progress, tools
 │   ├── agents.ts        the two agent types as Claude sees them
@@ -43,7 +45,7 @@ plugins/delegate/
 │   └── options.ts       the options on a prompt's first line
 ├── scripts/
 │   ├── bridge.mjs       one turn per process; status, result, models and setup
-│   └── lib/             JSON-RPC client, the two backends, the records of turns, the report
+│   └── lib/             JSON-RPC client, the backends, the hosts, the records of turns, the report
 ├── commands/            run, status, result, setup, models
 ├── skills/              delegating-tasks
 ├── types/index.d.ts     the progress value the hooks keep in $.state
@@ -51,6 +53,17 @@ plugins/delegate/
 ```
 
 To see what a backend really sent, set `DELEGATE_TRACE=1` where Claude Code starts: every JSON-RPC message of a turn goes to a new `delegate-trace-…` directory in the system temp directory, which the report names. The trace holds the prompt and everything the delegate read or wrote.
+
+## In Codex
+
+Codex starts `codex/server.mjs` as an MCP server with a session, and that takes the place of the hooks: it runs each turn through the same `bridge.mjs`, answers through the same control directory, and reads the same kind of records (kept under `$CODEX_HOME/plugins/data/delegate/`). `DELEGATE_HOST=codex` tells the shared code which agents to offer and how to word its texts (`scripts/lib/host.mjs`).
+
+- `start` returns once the bridge has given the turn an id. `wait` only watches: when it times out or is cancelled, the turn goes on.
+- The session's directory and sandbox come in the `_meta` of every tool call, because the server declares the capability `codex/sandbox-state-meta`. Nothing the model writes can raise what a delegate may do: `permission` beyond the session's goes to the user first.
+- A question to the user is an MCP elicitation, one at a time. Codex shows it whether or not a call is in progress, and declines it by itself where nobody can be asked.
+- When Codex closes the server's stdin, the server stops its bridges, which interrupt their agents. Were it killed, the lease ends them within a minute.
+
+Why not a native subagent, as in Claude Code? Codex's custom agents ignore a `model_provider` of their own, so there is no place for the plugin to answer in the model's stead.
 
 ## Design decisions
 

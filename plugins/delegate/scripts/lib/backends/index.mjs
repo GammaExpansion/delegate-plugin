@@ -6,7 +6,9 @@
 // "Codex Agent"), and its own permission options: `permissions`, keyed by the names
 // --permission takes, and `defaultPermission`. `settingsFor({ permission, sandbox })`
 // checks a choice and returns it by its proper names; it throws on one the backend lacks.
+import { HOST } from "../host.mjs";
 import { agyBackend } from "./agy.mjs";
+import { claudeBackend } from "./claude.mjs";
 import { codexBackend } from "./codex.mjs";
 
 /**
@@ -77,13 +79,17 @@ import { codexBackend } from "./codex.mjs";
  * @property {string | null} note
  */
 
-export const BACKENDS = {
+const ALL = {
   codex: codexBackend,
-  agy: agyBackend
+  agy: agyBackend,
+  claude: claudeBackend
 };
 
+/** The agents the host this runs in may hand tasks to (lib/host.mjs). */
+export const BACKENDS = Object.fromEntries(HOST.backends.map((name) => [name, ALL[name]]));
+
 export function getBackend(name) {
-  const backend = BACKENDS[name];
+  const backend = Object.hasOwn(BACKENDS, name) ? BACKENDS[name] : null;
   if (!backend) {
     throw new Error(`Unknown backend "${name}". Available: ${Object.keys(BACKENDS).join(", ")}.`);
   }

@@ -8,6 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
+import { HOST } from "./host.mjs";
+
 const MAX_JOBS = 50;
 
 export const isActive = (job) => job?.status === "running";
@@ -169,7 +171,7 @@ function reconcile(cwd, job) {
   if (!latest || !isActive(latest)) return latest ?? job;
   return finishJob(cwd, job.id, "failed", {
     ...(latest.result ?? {}),
-    error: "The turn's process ended without recording a result: it was killed, or Claude Code was closed while it ran."
+    error: `The turn's process ended without recording a result: it was killed, or ${HOST.name} was closed while it ran.`
   });
 }
 

@@ -186,6 +186,20 @@ A delegate follows your conversation's permission mode. Switch modes between tur
 
 Need more for one task? Say so ("use a full-access Codex for this, it needs adb") and you are asked before it gets more than your mode gives. What each option means, and what the questions look like, is in [docs/permissions.md](docs/permissions.md).
 
+## In Codex, too
+
+Live in Codex instead? The same plugin installs there, and hands tasks to Claude Code or Antigravity:
+
+```bash
+codex plugin marketplace add GammaExpansion/delegate-plugin
+```
+
+```bash
+codex plugin add delegate@delegate-marketplace
+```
+
+A delegate follows the session's sandbox, its questions come up in Codex, and its conversation can be continued later. Codex does not let a plugin run a native subagent, so a delegate there is a set of tools and not a row of its own. This half is new: [docs/codex.md](docs/codex.md) has the details and the limits.
+
 ## Add your own agent
 
 Codex and Antigravity are the first two. A backend is one file in `plugins/delegate/scripts/lib/backends/` that checks the CLI, lists its models and runs one turn, plus its agent type and its permission options. [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-backend) has the interface.

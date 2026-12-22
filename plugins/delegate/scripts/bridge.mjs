@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// The plugin's Node half. The hooks module (hooks/register.ts) runs inside Claude Code
+// The plugin's Node half, in Claude Code and in Codex, where codex/server.mjs is what "the
+// module" is below. The hooks module (hooks/register.ts) runs inside Claude Code
 // with no Node of its own, and a backend needs a process that holds a JSON-RPC
 // conversation over stdio, so the module starts this script for each delegate turn.
 //
@@ -55,6 +56,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { BACKENDS, getBackend } from "./lib/backends/index.mjs";
+import { HOST } from "./lib/host.mjs";
 import { agentLabel, optionLabel, renderJobDetail, renderModels, renderReport, renderResult, renderSetup, renderStatusList } from "./lib/report.mjs";
 import { appendLog, findJob, finishJob, isActive, jobsDirOf, listJobs, newJobId, pinJobsDir, pruneJobs, readLogFrom, readLogTail, updateJob, writeJob } from "./lib/state.mjs";
 import { clipHead, oneLine } from "./lib/text.mjs";
@@ -206,6 +208,9 @@ async function cmdRun() {
       backend: backend.name,
       agent: agentLabel(backend, request.model ?? null, request.effort ?? null),
       option: optionLabel(request.permission, request.sandbox ?? null),
+      // As asked for, so that a conversation continued from its record keeps them.
+      model: request.model ?? null,
+      effort: request.effort ?? null,
       mode: request.mode ?? null,
       cwd: request.cwd,
       task: request.prompt,
@@ -304,7 +309,7 @@ async function cmdRun() {
     fs.rmSync(controlDir, { recursive: true, force: true });
   }
 
-  if (leaseRanOut) result.notes = [...(result.notes ?? []), `nothing followed this turn for ${Math.round(leaseMs / 1000)}s (its subagent was gone), so it was stopped`];
+  if (leaseRanOut) result.notes = [...(result.notes ?? []), `nothing followed this turn for ${Math.round(leaseMs / 1000)}s (${HOST.gone}), so it was stopped`];
   if (traceFile) result.notes = [...(result.notes ?? []), `the JSON-RPC trace of this turn is in ${traceFile}`];
   const report = renderReport({
     backend,

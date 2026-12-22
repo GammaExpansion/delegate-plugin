@@ -1,6 +1,7 @@
 // What the bridge prints for people and for Claude: a turn's report, the records of past
 // turns, the model lists and the setup check.
 import { effortLabel } from "./backends/shared.mjs";
+import { HOST } from "./host.mjs";
 import { oneLine } from "./text.mjs";
 
 /** "17.1s", "3m 05s", "1h 02m". */
@@ -33,10 +34,7 @@ const isDeclined = (action) => action.permission === "denied" || action.status =
 
 /** Why the steps listed under "declined" were not done. */
 function declinedNote(approvals, mode) {
-  if (approvals === "ask") {
-    return "note: the user was asked about these and did not allow them, or the delegate was stopped before an answer came.";
-  }
-  return `note: this conversation is in ${mode ?? "a"} permission mode, in which nobody is asked, so these were declined. They can be done once the user switches the conversation to a mode that allows them and the delegate is asked again.`;
+  return approvals === "ask" ? HOST.asked : HOST.notAsked(mode);
 }
 
 /** "full-access, no sandbox", "auto, sandbox", "read-only": the option a turn ran with. */
@@ -93,7 +91,7 @@ export function renderJobDetail(job, logTail) {
   if (job.sessionId) lines.push(`session: ${job.sessionId}`);
   if (job.result?.error) lines.push(`error: ${job.result.error}`);
   if (logTail.length) lines.push("", "--- recent activity ---", ...logTail);
-  lines.push("", job.status === "running" ? "Still running. Stop it by stopping its subagent." : `Finished. Its full record: result ${job.id}`);
+  lines.push("", job.status === "running" ? `Still running. ${HOST.stop}` : `Finished. Its full record: result ${job.id}`);
   return lines.join("\n");
 }
 
@@ -103,7 +101,7 @@ const MAX_ACTIONS = 30;
 export function renderResult(job) {
   const result = job.result ?? {};
   const lines = [headlineOf(job), `task: ${oneLine(job.task, 300)}`];
-  if (job.sessionId) lines.push(`session: ${job.sessionId}  (continue this conversation from a new delegate with --resume ${job.sessionId})`);
+  if (job.sessionId) lines.push(`session: ${job.sessionId}  (${HOST.resume(job.sessionId)})`);
   if (result.error) lines.push(`error: ${result.error}`);
   if (job.status === "running") lines.push("note: this turn is still running; what follows is what it has done so far.");
   if (job.status === "cancelled" && !result.error) lines.push("note: the run was stopped before it finished.");
@@ -200,7 +198,7 @@ function familyRows(list) {
 /** @param {{ backend: string, agentName?: string, list?: import("./backends/index.mjs").ModelList, error?: string }[]} entries */
 export function renderModels(entries) {
   const blocks = entries.map(({ backend, agentName, list, error }) => {
-    const title = `${agentName ?? backend} (subagent delegate:${backend})`;
+    const title = `${agentName ?? backend} (${HOST.delegate(backend)})`;
     if (error) return `${title}\n  could not list its models: ${error}`;
 
     const hasFamilies = list.models.some((model) => model.family);
@@ -211,8 +209,8 @@ export function renderModels(entries) {
     lines.push("", ...(hasFamilies ? familyRows(list) : modelRows(list)).map((line) => (line ? `  ${line}` : "")), "");
     lines.push(
       hasFamilies
-        ? `  ${list.models.length} ids. The thinking level is part of the id: put --model ${list.models.find((model) => model.family)?.id ?? "<id>"} on the first line of the prompt.`
-        : `  ${list.models.length} models. Put --model <id>, and --effort <level> if wanted, on the first line of the prompt.`
+        ? `  ${list.models.length} ids. The thinking level is part of the id: ${HOST.pickModel(list.models.find((model) => model.family)?.id ?? "<id>")}.`
+        : `  ${list.models.length} models. ${HOST.pickModelAndEffort}`
     );
     if (list.note) lines.push(`  ${list.note}`);
     return lines.join("\n");
@@ -235,5 +233,6 @@ export function renderSetup(report) {
     lines.push(`${backend.name}: ${state}${backend.version ? ` · ${backend.version}` : ""}`);
     if (backend.hint) lines.push(`  ${backend.hint}`);
   }
+  if (HOST.notReady && report.backends.some((backend) => backend.hint)) lines.push(HOST.notReady);
   return lines.join("\n");
 }

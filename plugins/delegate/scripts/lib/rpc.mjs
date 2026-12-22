@@ -1,5 +1,6 @@
-// Newline-delimited JSON-RPC over a child process's stdio.
-// Shared by both backends: `codex app-server` and `agy acp` speak the same framing.
+// JSON messages, one per line, over a child process's stdio (StdioJsonClient), and JSON-RPC
+// on top of that (StdioRpcClient): `codex app-server` and `agy acp` speak JSON-RPC, `claude`
+// has messages of its own.
 import { spawn } from "node:child_process";
 import { resolveCommand } from "./command.mjs";
 import fs from "node:fs";
@@ -20,33 +21,25 @@ class RpcError extends Error {
 /** The error for a request from the agent that this client has no answer to. */
 export const notImplemented = (method) => new RpcError(`Client does not implement ${method}`, { code: METHOD_NOT_FOUND });
 
-export class StdioRpcClient {
+export class StdioJsonClient {
   /**
    * @param {object} options
    * @param {string} options.command            Executable to spawn.
    * @param {string[]} [options.args]
    * @param {string} [options.cwd]
-   * @param {boolean} [options.includeJsonRpcField]  Add `"jsonrpc":"2.0"` to outgoing messages (ACP wants it).
    * @param {string | null} [options.traceFile]  Write every message sent and received to this file, one JSON object per line.
    */
-  constructor({ command, args = [], cwd, includeJsonRpcField = false, traceFile = null }) {
+  constructor({ command, args = [], cwd, traceFile = null }) {
     this.command = command;
     this.args = args;
     this.cwd = cwd;
-    this.includeJsonRpcField = includeJsonRpcField;
     this.traceFile = traceFile;
-    this.nextId = 1;
-    this.pending = new Map();
     this.stderr = "";
     this.closed = false;
     this.exitError = null;
-    /** @type {(method: string, params: any) => void} */
-    this.onNotification = () => {};
-    /** @type {(method: string, params: any) => any | Promise<any>} */
-    this.onRequest = (method) => {
-      throw notImplemented(method);
-    };
-    /** Rejects if the process dies; race it against anything awaited outside `request`. */
+    /** Every message the process sends. @type {(message: any) => void} */
+    this.onMessage = () => {};
+    /** Rejects if the process dies; race it against anything awaited outside a request. */
     this.failure = new Promise((_, reject) => {
       this.#rejectFailure = reject;
     });
@@ -93,20 +86,6 @@ export class StdioRpcClient {
     return clean ? clean.split("\n").slice(-maxLines).join("\n") : "";
   }
 
-  request(method, params) {
-    if (this.exitError) return Promise.reject(this.exitError);
-    const id = this.nextId++;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
-      this.#send({ id, method, params });
-    });
-  }
-
-  notify(method, params) {
-    if (this.exitError || this.closed) return;
-    this.#send({ method, params });
-  }
-
   async close() {
     if (this.closed) return;
     this.closed = true;
@@ -131,11 +110,10 @@ export class StdioRpcClient {
     }
   }
 
-  #send(message) {
-    const payload = this.includeJsonRpcField ? { jsonrpc: "2.0", ...message } : message;
-    this.#trace("sent", payload);
+  send(message) {
+    this.#trace("sent", message);
     try {
-      this.child.stdin.write(`${JSON.stringify(payload)}\n`);
+      this.child.stdin.write(`${JSON.stringify(message)}\n`);
     } catch {
       // The exit handler reports the failure to pending requests.
     }
@@ -144,8 +122,6 @@ export class StdioRpcClient {
   #fail(error) {
     if (this.exitError) return;
     this.exitError = error;
-    for (const { reject } of this.pending.values()) reject(error);
-    this.pending.clear();
     this.#rejectFailure(error);
   }
 
@@ -159,7 +135,52 @@ export class StdioRpcClient {
       return; // Not protocol output; ignore.
     }
     this.#trace("received", message);
+    this.onMessage(message);
+  }
+}
 
+export class StdioRpcClient extends StdioJsonClient {
+  /**
+   * @param {ConstructorParameters<typeof StdioJsonClient>[0] & { includeJsonRpcField?: boolean }} options
+   *        `includeJsonRpcField` adds `"jsonrpc":"2.0"` to outgoing messages (ACP wants it).
+   */
+  constructor({ includeJsonRpcField = false, ...options }) {
+    super(options);
+    this.includeJsonRpcField = includeJsonRpcField;
+    this.nextId = 1;
+    this.pending = new Map();
+    /** @type {(method: string, params: any) => void} */
+    this.onNotification = () => {};
+    /** @type {(method: string, params: any) => any | Promise<any>} */
+    this.onRequest = (method) => {
+      throw notImplemented(method);
+    };
+    this.onMessage = (message) => this.#handle(message);
+    this.failure.catch((error) => {
+      for (const { reject } of this.pending.values()) reject(error);
+      this.pending.clear();
+    });
+  }
+
+  request(method, params) {
+    if (this.exitError) return Promise.reject(this.exitError);
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.#send({ id, method, params });
+    });
+  }
+
+  notify(method, params) {
+    if (this.exitError || this.closed) return;
+    this.#send({ method, params });
+  }
+
+  #send(message) {
+    this.send(this.includeJsonRpcField ? { jsonrpc: "2.0", ...message } : message);
+  }
+
+  #handle(message) {
     const hasId = message.id !== undefined && message.id !== null;
 
     // Response to one of our requests.

@@ -1,0 +1,30 @@
+{
+  "name": "delegate",
+  "version": "1.5.0",
+  "description": "Hand tasks to Claude Code or Antigravity from Codex, with the session's own permissions.",
+  "author": {
+    "name": "GammaExpansion",
+    "url": "https://github.com/GammaExpansion"
+  },
+  "homepage": "https://github.com/GammaExpansion/delegate-plugin",
+  "repository": "https://github.com/GammaExpansion/delegate-plugin",
+  "license": "MIT",
+  "keywords": ["claude", "gemini", "antigravity", "delegate", "review", "second-opinion"],
+  "skills": "./codex/skills/",
+  "mcpServers": "./codex/mcp.json",
+  "commands": [],
+  "hooks": {},
+  "interface": {
+    "displayName": "Delegate",
+    "shortDescription": "Hand tasks to Claude Code or Antigravity",
+    "longDescription": "Codex writes the brief, another vendor's agent does the work through its own CLI and account, and Codex reads the report. Several can run side by side, and each remembers its conversation.",
+    "developerName": "GammaExpansion",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read", "Write"],
+    "websiteURL": "https://github.com/GammaExpansion/delegate-plugin",
+    "defaultPrompt": [
+      "Have Claude and Gemini each review my diff, then tell me what to fix first.",
+      "Ask Claude whether the design in this repository holds up."
+    ]
+  }
+}

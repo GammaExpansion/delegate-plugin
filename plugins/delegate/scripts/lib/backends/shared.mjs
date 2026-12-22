@@ -1,9 +1,10 @@
 // What every backend does the same way, whichever agent it drives.
+import { HOST } from "../host.mjs";
 import { notImplemented } from "../rpc.mjs";
 import { oneLine } from "../text.mjs";
 
 /** How this plugin introduces itself to an agent. */
-export const CLIENT_INFO = { name: "delegate-plugin", title: "Delegate plugin for Claude Code", version: "1.5.0" };
+export const CLIENT_INFO = { name: "delegate-plugin", title: `Delegate plugin for ${HOST.name}`, version: "1.5.0" };
 
 /**
  * For a request from the agent that nobody here can answer (a question for the user in

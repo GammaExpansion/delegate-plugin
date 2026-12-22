@@ -141,6 +141,16 @@ test("other conversations, subagents and tools are left alone", async () => {
   assert.deepEqual(await agy.call("pre-tool", { toolCall: { id: "b", name: "send_message", args: { Recipient: "another-subagent", Message: "--odd" } } }), {});
 });
 
+test("a launch the user turned down holds another subagent up once at most", async () => {
+  const agy = conversation();
+  // Turned down: PreToolUse ran, PostToolUse never does.
+  await agy.call("pre-tool", { toolCall: { id: "no", name: "invoke_subagent", args: { TypeName: "codex", Prompt: "--permission full-access\nfix it" } } });
+  assert.deepEqual(await agy.invoke("another-subagent"), {});
+  const from = Date.now();
+  assert.deepEqual(await agy.invoke("another-subagent"), {});
+  assert.ok(Date.now() - from < 2000);
+});
+
 test("when agy kills the hook, the turn is still stopped and its record closed", { skip: process.platform === "win32" }, async () => {
   const agy = conversation({ FAKE_CODEX_SCENARIO: "steer", DELEGATE_LEASE_SEC: "2" });
   await agy.launch("work");

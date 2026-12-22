@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 import { readPrompt } from "./options.mjs";
 
 const AGENT = "codex";
-const LEASE_SEC = Number(process.env.DELEGATE_LEASE_SEC) || 20;
+const LEASE_SEC = Number(process.env.DELEGATE_LEASE_SEC) || 8;
 const BRIDGE = fileURLToPath(new URL("../scripts/bridge.mjs", import.meta.url));
 const DATA = process.env.PLUGIN_DATA || path.join(os.tmpdir(), "delegate-agy");
 
@@ -141,14 +141,23 @@ function postTool(input) {
  * conversation it is waited for; any other subagent goes on at once.
  */
 async function findDelegate(input) {
+  const dir = path.join(DATA, "launching");
   const launching = () => {
     try {
-      return fs.readdirSync(path.join(DATA, "launching")).some((name) => name.startsWith(`${safe(input.rootConversationId)}-`));
+      return fs.readdirSync(dir).some((name) => name.startsWith(`${safe(input.rootConversationId)}-`));
     } catch {
       return false;
     }
   };
-  for (let waited = 0; waited < 10_000 && !delegateOf(input.conversationId) && launching(); waited += 100) await sleep(100);
+  for (let waited = 0; !delegateOf(input.conversationId) && launching(); waited += 100) {
+    if (waited >= 5000) {
+      // A launch the user turned down never gets to PostToolUse. Its mark must not hold up
+      // every other subagent's calls from here on.
+      for (const name of fs.readdirSync(dir)) if (name.startsWith(`${safe(input.rootConversationId)}-`)) fs.rmSync(path.join(dir, name), { force: true });
+      break;
+    }
+    await sleep(100);
+  }
   return delegateOf(input.conversationId);
 }
 

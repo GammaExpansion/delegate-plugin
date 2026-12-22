@@ -24,11 +24,15 @@ It is the bridge of the Claude Code plugin (`scripts/`, copied by `node scripts/
 ## How it differs from the Claude Code plugin
 
 - One short call of the conversation's model per turn: Antigravity has no hook that answers in the model's place.
-- Hooks are not told the permission mode, so a delegate does not follow it. It starts at `read-only`.
+- Hooks are not told the permission mode, so a delegate does not follow it. Every turn is `read-only` unless its first line asks for more.
 - Codex cannot ask you anything while it works. What it asks for beyond its option is declined and listed in the report.
 - No live rows: the subagent shows nothing until the report is there.
 - Only Codex so far. Claude Code would be the other one worth having here, and needs a new backend.
 
 ## What has been tried
 
-With agy 1.6.2 on Linux, a trial plugin showed that a `PreInvocation` hook can hold a subagent back, that `PreToolUse` can replace the text of its `send_message`, and that the loop then ends. This plugin's own hooks were tested against a stand-in for Codex (`tests/agy-plugin.test.mjs`), called the way agy calls them. Not tried yet: this plugin inside agy with the real Codex, the permission question in the terminal UI, turns of more than a minute, and Windows.
+With agy 1.6.2 (`gemini-4-neon-high`) and codex-cli 0.179.0 on Linux: a task and a follow-up in the same Codex session, two delegates at once, a message sent while Codex works, an edit the user allowed, one they turned down, and a subagent that was killed. The permission question was seen through `agy acp`, where it names the call (`Run invoke_subagent`) but not the option asked for. Where nobody can be asked (`agy -p`), the call is denied.
+
+A killed subagent's Codex turn ends within about ten seconds, not at once: agy kills the hook, and the turn stops when its lease runs out.
+
+Not tried: the question in agy's terminal UI, installing from GitHub, macOS and Windows.

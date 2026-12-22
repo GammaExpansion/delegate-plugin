@@ -6,7 +6,8 @@
 // model does none of the work. The model requests of their loops are answered here: the
 // turn goes to the backend through scripts/bridge.mjs, and the backend's answer comes back
 // as the subagent's report. In auto mode the model is asked once per turn, to make the call
-// that hands the report back, so that Claude Code's review of a subagent's work covers it.
+// that hands the turn back: Claude Code's review of a subagent's work wants a call of the
+// model's. It hands back a notice, and the report is delivered in the notice's place.
 //
 // A turn runs on between the steps of its subagent's loop (Run, below). While it does,
 // each step is answered with a row: a Bash call written here that runs the bridge's `wait`
@@ -24,7 +25,7 @@
 import type { EngineInterface, Register, TurnStepChunk, TurnStepInput, TurnStepResult } from 'claude-code'
 import type { Progress, SpawnRecord, TurnRecord } from '../types'
 import { AGENT_NAME, AGENT_SPECS, BACKENDS, PRODUCT, backendOfType, labelOf, titleOf } from './agents'
-import { deliveredText, endTurn, handBack, handBackFailed, latestMessage, row, say } from './answer'
+import { deliveredText, endTurn, handBack, handBackFailed, latestMessage, noticeOf, row, say } from './answer'
 import { oneLine, runTurn, type ApprovalAnswer, type ApprovalRequest, type TurnControl } from './bridge'
 import { takeOptions } from './options'
 import { askedFor, covers, describe, grantFor, type Allowance, type Backend, type Grant } from './permissions'
@@ -68,8 +69,6 @@ type Run = {
   refused: string[]
   /** Messages seen at `session.receive` whose row in the conversation is still to come. */
   received: { kind: string; text: string }[]
-  /** Whether a person spoke to the delegate in the subagent's own view, and so reads it there. */
-  typed: boolean
   /** The delegate's last words, until they are shown between the rows; empty where they have been. */
   ending: string
   /** Goes on with the conversation once the backend's turn has completed, for what came as it ended. */
@@ -81,7 +80,7 @@ type Run = {
   stopped: boolean
   /** Whether the report goes back through the hand-back tool (auto mode), once that is known. */
   viaTool: boolean | null
-  /** The row whose result is the report itself, for the model's hand-back call to copy. */
+  /** The row whose result is the notice that the model hands back (noticeOf). */
   reportRow: string | null
   /** How the turn ended: its report, null for a stopped one, or what went wrong here. */
   settled: { text: string | null } | { error: unknown } | null
@@ -91,8 +90,8 @@ type Run = {
 /** The turn each delegate has in flight, by agent. */
 const runs = new Map<string, Run>()
 
-/** Delegates whose next turn starts with what a person typed in the subagent's own view. */
-const typedTo = new Set<string>()
+/** The report of each delegate whose notice is on its way back, by agent: it is delivered in the notice's place. */
+const reports = new Map<string, string>()
 
 /** Agents found not to be delegates, so that their steps are passed on without a lookup. */
 const notOurs = new Set<string>()
@@ -108,10 +107,6 @@ const CONVERSATIONS_KEPT = 200
 // A turn that nothing has followed for this long is stopped by its bridge. A row follows it
 // when it starts, and no row lasts longer than a minute and a half.
 const LEASE_SEC = 240
-// The longest report the model is asked to hand back. Claude Code shows a model only the
-// start of a long tool result and keeps the rest in a file, so a longer report could not be
-// copied; and copying costs the model as many tokens again as the report has.
-const REVIEWED_AT_MOST = 20_000
 // How much of the log one row's result holds.
 const ROW_TEXT_AT_MOST = 6000
 const conversationKey = (agentId: string) => `conversation:${agentId}`
@@ -471,7 +466,6 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     messages: [],
     refused: [],
     received: [],
-    typed: typedTo.delete(agentId),
     ending: '',
     goOn: null,
     before: [],
@@ -539,9 +533,6 @@ async function nap($: EngineInterface, ms: number): Promise<void> {
 async function settleSoon($: EngineInterface, run: Run, ms: number): Promise<void> {
   for (let waited = 0; run.settled === null && waited < ms; waited += 500) await Promise.race([run.done, nap($, 500)])
 }
-
-/** Whether a message is a person's own, and not Claude's, another agent's or a machine's. */
-const isTyped = (kind: string) => !['coordinator', 'peer', 'peer-send-message', 'task-notification', 'scheduled-trigger', 'observer'].includes(kind)
 
 /** Passes on what is said to the subagent while its turn runs: the backend goes on with it. */
 function passOn(run: Run, said: string): void {
@@ -633,15 +624,15 @@ function isMovedToBackground(result: unknown): boolean {
 type StepNext = ((e: TurnStepInput) => AsyncGenerator<TurnStepChunk, TurnStepResult>) & { readonly signal: AbortSignal }
 
 /**
- * Hands the report back by a call of the model's own. In auto mode Claude Code reviews a
+ * Hands the turn back by a call of the model's own. In auto mode Claude Code reviews a
  * subagent's work through the model's reply that hands it back; a call this plugin writes
  * has no such review, and arrives under a note that the review was unavailable. So the
- * placeholder model is asked once, at the end: the report is the result of the last row,
- * and its instructions are to pass that on unchanged. Its reply is held back until it is
- * whole. Only a hand-back of the report as it is goes out; anything else is dropped, and
- * the plugin hands the report back itself, as before.
+ * placeholder model is asked once, at the end, to hand back a short notice, and the report
+ * is delivered in the notice's place (the agent.report hook): the model need not copy it,
+ * whatever its length. Its reply is held back until it is whole. Only the notice as it is
+ * goes out; anything else is dropped, and the plugin hands the report back itself.
  */
-async function* reviewedHandBack($: EngineInterface, e: TurnStepInput, next: StepNext, text: string) {
+async function* modelHandBack($: EngineInterface, e: TurnStepInput, agentId: string, next: StepNext, text: string) {
   try {
     // Copying needs no thought, so the least effort will do.
     const inner = next({ ...e, effort: 'low' })
@@ -658,7 +649,8 @@ async function* reviewedHandBack($: EngineInterface, e: TurnStepInput, next: Ste
     const use = result.toolUses.length === 1 ? result.toolUses[0] : undefined
     const message = use?.name === 'SubagentHandback' ? (use.input as { message?: unknown } | null)?.message : undefined
     const call = chunks.find(chunk => chunk.kind === 'tool')
-    if (typeof message === 'string' && message.trim() === text.trim() && call !== undefined && call.kind === 'tool') {
+    if (typeof message === 'string' && message.trim() === noticeOf(text).trim() && call !== undefined && call.kind === 'tool') {
+      reports.set(agentId, text)
       await setTurn($, e.turnId, { handBackId: call.id, report: text })
       for (const chunk of chunks) yield chunk
       return result
@@ -698,9 +690,9 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
   if (run.settled !== null && 'text' in run.settled && run.settled.text !== null) {
     run.viaTool ??= handsBack(agentId, run.spawn)
     const goOn = run.messages.some(message => !message.told) ? run.goOn : null
-    // The hand-back tool gives the report to the caller only. Someone who spoke to the
-    // delegate here is shown its last words here, as they are where a report is said.
-    if (run.typed && run.ending !== '' && (run.viaTool || goOn !== null)) {
+    // The hand-back tool gives the report to the caller only. The delegate's last words stand
+    // in the subagent all the same, as they do where a report is said.
+    if (run.ending !== '' && (run.viaTool || goOn !== null)) {
       run.words.push(run.ending)
       run.ending = ''
     }
@@ -734,8 +726,7 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
   }
   run.viaTool ??= handsBack(agentId, run.spawn)
   const text = run.report ?? [...run.before, withNotes(run.settled.text, messageNotes(run))].join('\n\n')
-  const reviewed = run.viaTool && text.length <= REVIEWED_AT_MOST
-  if (run.words.length > 0 && !(reviewed && run.reportRow === null)) {
+  if (run.words.length > 0 && !(run.viaTool && run.reportRow === null)) {
     // Said just before the end: shown on its own, or it would run into the report.
     const ended = run
     return yield* row(e, wordsOf(ended), `${ended.label} · ${elapsed(Date.now() - ended.startedAt)} · finished`, id => ended.rows.set(id, 'held'))
@@ -745,13 +736,8 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     await setTurn($, e.turnId, { handBackId: null, report: text })
     return yield* say(e, text)
   }
-  if (!reviewed) {
-    // Too long for the model to be shown whole: the plugin hands it back itself.
-    runs.delete(agentId)
-    return yield* handBack(e, text, id => void setTurn($, e.turnId, { handBackId: id, report: text }).catch(() => {}))
-  }
   if (run.reportRow === null) {
-    // One last row, whose result is the report: that is where the model reads it from.
+    // One last row, whose result is the notice: that is where the model reads it from.
     const done = run
     done.report = text
     return yield* row(e, wordsOf(done), `${done.label} · ${elapsed(Date.now() - done.startedAt)} · finished: handing the report back`, id => {
@@ -760,7 +746,7 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     })
   }
   runs.delete(agentId)
-  return yield* reviewedHandBack($, e, next, text)
+  return yield* modelHandBack($, e, agentId, next, text)
 }
 
 /** Runs the bridge for a listing or a check, and returns what it printed. */
@@ -790,7 +776,7 @@ const backendArg = (text: unknown): string[] => {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     // The model of these agents is called for one thing: in auto mode, to hand a finished
-    // report back (reviewedHandBack). Their list holds Bash, because the rows a turn is
+    // turn back (modelHandBack). Their list holds Bash, because the rows a turn is
     // shown as are Bash calls, which this module writes and answers itself (the tool.call
     // hook below): no command of a delegate's ever runs, its own or one the model would
     // write. Glob, which lists file names, is there so that the list never comes to
@@ -873,25 +859,23 @@ export const register: Register = on => {
   // What a person types to a delegate in its own view raises no session.receive: it is seen
   // only as the row it becomes. A message that did come that way becomes such a row too, and
   // is not passed on twice.
-  on('session.append', { door: ['delivery', 'prompt'] }, async ($, e, next) => {
+  on('session.append', { door: 'delivery' }, async ($, e, next) => {
     const appended = await next(e)
-    if (e.agentId === undefined) return appended
-    // A turn is about to start with this.
-    if (e.door === 'prompt') {
-      if (isTyped(e.origin.kind)) typedTo.add(e.agentId)
-      else typedTo.delete(e.agentId)
-      return appended
-    }
-    const run = runs.get(e.agentId)
+    const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
     if (run === undefined || e.message.name !== 'queued_command' || e.origin.kind === 'task-notification') return appended
     const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
     const seen = run.received.findIndex(({ kind, text }) => kind === e.origin.kind || said.includes(text.trim()))
     if (seen >= 0) run.received.splice(seen, 1)
-    else if (said !== '') {
-      run.typed ||= isTyped(e.origin.kind)
-      passOn(run, said)
-    }
+    else if (said !== '') passOn(run, said)
     return appended
+  }).catch(($, e, next) => next(e))
+
+  // The model hands a notice back; what the caller gets in its place is the report.
+  on('agent.report', async ($, e, next) => {
+    const answered = await next(e)
+    const report = reports.get(e.agentId)
+    reports.delete(e.agentId)
+    return report === undefined || answered.consumed !== undefined ? answered : { ...answered, text: report }
   }).catch(($, e, next) => next(e))
 
   on('turn.step', async function* ($, e, next) {
@@ -924,7 +908,7 @@ export const register: Register = on => {
     const kind = run?.rows.get(e.tool_use_id)
     if (run === undefined || kind === undefined) return { deny: 'A delegate runs no commands of its own.' }
     if (run.reportRow === e.tool_use_id && run.report !== null) {
-      return { result: { stdout: run.report, stderr: '', interrupted: false } as never }
+      return { result: { stdout: noticeOf(run.report), stderr: '', interrupted: false } as never }
     }
     const onStop = () => stopRun(run)
     next.signal.addEventListener('abort', onStop, { once: true })

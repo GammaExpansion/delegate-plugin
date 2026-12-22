@@ -2,7 +2,8 @@
 //
 // A subagent hands its report to its caller in one of two ways. Where Claude Code offers it
 // the SubagentHandback tool (in auto mode), by calling that tool with { message }, which
-// ends its run; elsewhere its last words are its report. register.tsx picks the way for
+// ends its run; elsewhere its last words are its report. In the first case the message is a
+// notice, and the report takes its place as it is delivered. register.tsx picks the way for
 // each run; should a hand-back call come back as an error all the same, the step after it
 // says the report as words.
 //
@@ -62,6 +63,20 @@ export async function* row(e: TurnStepInput, words: string, title: string, onId:
   yield { kind: 'input', index, json: JSON.stringify(input) }
   yield { kind: 'stop', stopReason: 'tool_use', usage: null }
   return { turnId: e.turnId, index: e.index, answer: words, toolUses: [{ name: 'Bash', input }], stopReason: 'tool_use', usage: null }
+}
+
+const NOTICE_AT_MOST = 1000
+
+/**
+ * What the model hands back for a report: the report itself where it is short, else its
+ * headline and where the rest is kept. The caller is given the report in its place; should
+ * that ever fail, this says how to get it.
+ */
+export function noticeOf(report: string): string {
+  const [headline = '', second = ''] = report.split('\n')
+  const id = /\btask-[a-z0-9]+$/.exec(headline)?.[0]
+  if (report.length <= NOTICE_AT_MOST || id === undefined) return report
+  return [headline, ...(second.startsWith('session: ') ? [second] : []), '', `The turn has ended. Its full report is on record: the delegate plugin's result tool prints it for ${id}.`].join('\n')
 }
 
 /** Nothing more to say: the report went through the hand-back tool. */

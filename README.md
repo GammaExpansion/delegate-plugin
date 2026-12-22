@@ -33,7 +33,7 @@ Every delegate is a native subagent: watch it work, run several in parallel, giv
 
 You need:
 
-- Claude Code with mods (plugins with a hooks module). This version was tested with Claude Code 2.1.331.
+- Claude Code with mods (plugins with a hooks module). This version was tested with Claude Code 2.1.354.
 - Node.js 18.18 or later on `PATH`.
 - At least one agent CLI, installed and signed in (or set up with an API key):
 
@@ -192,9 +192,9 @@ Codex and Antigravity are the first two. A backend is one file in `plugins/deleg
 
 ## Things to know
 
-- Mods are an early-access part of Claude Code, and their API may change between releases. Tested on Linux with Claude Code 2.1.331, codex-cli 0.171.0 and agy 1.5.15; Windows and `claude -p` were not tested with this version.
+- Mods are an early-access part of Claude Code, and their API may change between releases. Tested on Linux with Claude Code 2.1.354, codex-cli 0.171.0 and agy 1.5.15; Windows and `claude -p` were not tested with this version.
 - A delegate sees the brief Claude writes, not your conversation.
-- In auto mode each turn makes one call of the agent type's model (Sonnet) to hand its report back. In other modes no model is called.
+- In auto mode each turn makes one call of the agent type's model (Sonnet) to report that it has finished. In other modes no model is called.
 - The subagent's panel names that model (Sonnet), not the agent's own. The progress line and the report's headline name the real one.
 - Antigravity asks before every command below `auto`, and in plan or don't-ask mode it runs none. For a review, have Claude put the diff in the brief.
 - Codex has no network in its sandbox, and below `full-access` it cannot commit inside a worktree. A worktree isolates files; it does not widen permissions.

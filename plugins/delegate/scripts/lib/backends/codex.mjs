@@ -347,6 +347,13 @@ export const codexBackend = {
     const client = new StdioRpcClient({ command: "codex", args: ["app-server"], cwd, traceFile }).start();
     const actions = [];
     const messages = [];
+    // A message Codex did not mark as interim or final. It was interim if Codex goes on to
+    // something else; left at the end of the turn, it is the answer.
+    let unmarked = null;
+    const sayUnmarked = () => {
+      if (unmarked !== null) onEvent({ type: "message", text: unmarked });
+      unmarked = null;
+    };
     // Items as they started, so that a request for approval can say what it is about.
     const startedItems = new Map();
     const finishedTurns = new Map();
@@ -421,6 +428,7 @@ export const codexBackend = {
       switch (method) {
         case "item/started": {
           const item = params?.item ?? {};
+          sayUnmarked();
           if (item.type === "commandExecution") {
             onEvent({ type: "progress", text: `running command: ${oneLine(item.command)}` });
           }
@@ -433,14 +441,16 @@ export const codexBackend = {
         }
         case "item/completed": {
           const item = params?.item ?? {};
+          sayUnmarked();
           if (item.type === "collabAgentToolCall") {
             openCollaborations.delete(item.id);
             considerInferredFinish();
           }
           if (item.type === "agentMessage" && item.text) {
             messages.push({ text: item.text, phase: item.phase ?? null });
-            // The final answer is delivered as the result; only interim messages are progress.
-            if (item.phase !== "final_answer") onEvent({ type: "progress", text: `message: ${clipHead(item.text)}` });
+            // The final answer is delivered as the result; only interim messages are events.
+            if (!item.phase) unmarked = item.text;
+            else if (item.phase !== "final_answer") onEvent({ type: "message", text: item.text });
             else {
               finalAnswerSeen = true;
               considerInferredFinish();

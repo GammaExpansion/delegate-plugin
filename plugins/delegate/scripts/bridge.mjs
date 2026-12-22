@@ -57,7 +57,7 @@ import path from "node:path";
 import { BACKENDS, getBackend } from "./lib/backends/index.mjs";
 import { agentLabel, optionLabel, renderJobDetail, renderModels, renderReport, renderResult, renderSetup, renderStatusList } from "./lib/report.mjs";
 import { appendLog, findJob, finishJob, isActive, jobsDirOf, listJobs, newJobId, pinJobsDir, pruneJobs, readLogFrom, readLogTail, updateJob, writeJob } from "./lib/state.mjs";
-import { oneLine } from "./lib/text.mjs";
+import { clipHead, oneLine } from "./lib/text.mjs";
 
 const POLL_MS = 150;
 
@@ -246,6 +246,8 @@ async function cmdRun() {
       log(event.output ? `${head}\n${event.output}` : head);
     } else if (event.type === "note") {
       log(`note: ${event.text}`);
+    } else if (event.type === "message") {
+      log(`message: ${clipHead(event.text)}`);
     } else {
       log(event.text);
     }
@@ -403,6 +405,9 @@ function settleMsFor(job) {
  */
 const FAILED_STEP = /^\[\d\d:\d\d:\d\d\] \w+(?: (?:failed|declined)(?: \(exit [^)]*\))?| (?:\w+ )?\(exit -?[1-9]\d*\)): /m;
 
+/** The first line of a log entry for something the delegate said. */
+const SPOKEN = /^\[\d\d:\d\d:\d\d\] message: /m;
+
 async function cmdWait([id, ...rest]) {
   const valueOf = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined);
   const from = Math.max(0, Number(valueOf("--from")) || 0);
@@ -416,7 +421,14 @@ async function cmdWait([id, ...rest]) {
   let found = id ? findJob(cwd, id) : null;
   while (found && isActive(found.job)) {
     const now = Date.now();
-    if (newsAt === null && readLogFrom(found.home, id, from).nextOffset > from) newsAt = now;
+    const news = readLogFrom(found.home, id, from);
+    if (newsAt === null && news.nextOffset > from) newsAt = now;
+    // What the delegate says is shown between two rows, so it ends this one, a moment later:
+    // the plugin has it from the turn itself by then.
+    if (SPOKEN.test(news.text)) {
+      await sleep(300);
+      break;
+    }
     if (newsAt !== null && now - newsAt >= settleMsFor(found.job)) break;
     if (now - startedAt >= maxMs) break;
     await sleep(200);

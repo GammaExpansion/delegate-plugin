@@ -44,6 +44,8 @@ type Run = {
   label: string
   /** What the delegate did last, for the next row's title. */
   line: string
+  /** What the delegate has said since the last row, to be shown before the next one. */
+  words: string[]
   /** The directory the bridge runs in, and so where its record is looked for. */
   cwd: string | null
   /** The bridge's handle on the turn, once it is up. */
@@ -396,6 +398,7 @@ async function runDelegate(
         if (newlyAllowed !== null && continued === null) await saveAllowance($, backend, sessionId, newlyAllowed)
       },
       onActivity: line => show('running', line),
+      onMessage: text => void run.words.push(text),
       onApproval: request =>
         grant.approvals === 'ask'
           ? askUser($, backend, request, line => show('running', line), line => notes.push(line))
@@ -435,6 +438,7 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     startedAt: Date.now(),
     label: labelOf(backend, null, null),
     line: 'starting',
+    words: [],
     cwd: null,
     control: null,
     offset: 0,
@@ -529,6 +533,11 @@ async function followRun($: EngineInterface, run: Run): Promise<string> {
     await nap($, 20_000)
   }
   return text.length > ROW_TEXT_AT_MOST ? `…\n${text.slice(-ROW_TEXT_AT_MOST)}` : text || run.line
+}
+
+/** Takes what the delegate has said since the last row. */
+function wordsOf(run: Run): string {
+  return run.words.splice(0).join('\n\n')
 }
 
 /** A path as an argument for the shell a row's command runs in. */
@@ -629,9 +638,13 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     }
     const live = run
     const command = waitCommand($, live)
+    const words = wordsOf(live)
+    // What was just said stands above the row in full, so its title does not say it again.
+    const title = words !== '' && live.line.startsWith('message: ') ? 'working' : oneLine(live.line, 120)
     return yield* row(
       e,
-      `${live.label} · ${elapsed(Date.now() - live.startedAt)} · ${oneLine(live.line, 120)}`,
+      words,
+      `${live.label} · ${elapsed(Date.now() - live.startedAt)} · ${title}`,
       id => live.rows.set(id, command === undefined ? 'held' : 'run'),
       command,
     )
@@ -640,6 +653,11 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     runs.delete(agentId)
     if ('error' in run.settled) throw run.settled.error
     return yield* endTurn(e)
+  }
+  if (run.words.length > 0) {
+    // Said just before the end: shown on its own, or it would run into the report.
+    const ended = run
+    return yield* row(e, wordsOf(ended), `${ended.label} · ${elapsed(Date.now() - ended.startedAt)} · finished`, id => ended.rows.set(id, 'held'))
   }
   // The step that first sees the turn's end adds what there is to say about its messages.
   const text = run.reportRow === null ? withNotes(run.settled.text, messageNotes(run)) : run.settled.text
@@ -658,7 +676,7 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
   if (run.reportRow === null) {
     // One last row, whose result is the report: that is where the model reads it from.
     const done = run
-    return yield* row(e, `${done.label} · ${elapsed(Date.now() - done.startedAt)} · finished: handing the report back`, id => {
+    return yield* row(e, '', `${done.label} · ${elapsed(Date.now() - done.startedAt)} · finished: handing the report back`, id => {
       done.rows.set(id, 'held')
       done.reportRow = id
     })

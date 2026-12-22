@@ -42,6 +42,7 @@ export type ApprovalAnswer = { choice: string } | { text: string } | null
 type BackendEvent =
   | { type: 'session'; sessionId: string; model: string | null; effort?: string | null }
   | { type: 'action'; action: Action; output?: string }
+  | { type: 'message'; text: string }
   | { type: 'progress'; text: string }
   | { type: 'note'; text: string }
 
@@ -76,6 +77,8 @@ export type TurnHooks = {
   onSession: (sessionId: string, model: string | null, effort: string | null) => Promise<void>
   /** What the delegate did last, in one line. */
   onActivity: (line: string) => void
+  /** Something the delegate said on the way, whole. */
+  onMessage: (text: string) => void
   /** The agent has been told message `id`. */
   onTold: (id: number) => void
   /** Resolves to the answer for the agent. */
@@ -92,6 +95,8 @@ export function oneLine(text: string, max = 140): string {
 /** The one line a backend event makes under the delegate's row, or null for none. */
 function activityOf(event: BackendEvent): string | null {
   switch (event.type) {
+    case 'message':
+      return oneLine(`message: ${event.text}`)
     case 'progress':
       return oneLine(event.text)
     case 'action': {
@@ -165,6 +170,7 @@ export async function runTurn($: EngineInterface, request: TurnRequest, hooks: T
           saving.push(hooks.onSession(inner.sessionId, inner.model, inner.effort ?? null).catch(() => {}))
           return
         }
+        if (inner.type === 'message') hooks.onMessage(inner.text)
         const activity = activityOf(inner)
         if (activity !== null) hooks.onActivity(activity)
         return

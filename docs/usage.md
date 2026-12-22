@@ -33,7 +33,7 @@ A message sent to a delegate that is still working goes into the turn it is runn
 - Tell Claude: "tell Codex to leave the tests alone". Claude sends it on with SendMessage, and it arrives within seconds.
 - Open the subagent and type to it yourself. Claude Code delivers that when the row in progress ends: seconds in a young turn, up to about a minute in a long one, and a minute and a half while the delegate shows nothing new.
 
-The delegate finishes the step it is on and goes on from what you said. The next row's title shows that it has been told:
+The delegate finishes the step it is on and goes on from what you said. If it answers you on the way, its answer stands in the subagent as text. A row's title shows that it has been told:
 
 ```text
 Codex (gpt-6.2-astra) · 41s · passed a message on to Codex: leave the tests alone
@@ -65,16 +65,16 @@ A delegate's task is listed under a title that names its model: with `--model` o
 ⎿ Codex (gpt-6.2-astra) · 12s · command completed (exit 0): cat src/auth.ts
 ```
 
-Open the subagent and its turn is a list of rows, one for each stretch of work, each with how long it took:
+Open the subagent and its turn reads like that of Claude's own: what the delegate says on the way stands as text, and between two such messages its work is a list of rows, one for each stretch, each with how long it took:
 
 ```text
-Codex · 0s · starting
-Codex (gpt-6.2-astra) · 4s · message: I'll run the tests, then read the three latest commits.
-Codex (gpt-6.2-astra) · 9s · running command: npm test
-Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
+  Codex · 0s · starting
+● I'll run the tests, then read the three latest commits.
+  Codex (gpt-6.2-astra) · 4s · running command: npm test
+  Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
 ```
 
-A row's title is what the delegate had just done when the row began, and what the row holds is the delegate's log for that stretch. A turn's first minute is shown step by step; a long turn makes about one row a minute. Each row is a shell command, which is the kind of row Claude Code titles with a description and lists among an agent's tasks. The command is the plugin's own: `bridge.mjs wait`, which waits until the delegate has done something more and prints that stretch of its log. It is allowed without a question, and it is the only command a delegate's subagent can run.
+A row's title is what the delegate had just done when the row began, and what the row holds is the delegate's log for that stretch. A turn's first minute is shown step by step; a long turn makes about one row a minute. A row ends early when the delegate says something, so that you see it at once. Its last words are the answer, and come with the report. Each row is a shell command, which is the kind of row Claude Code titles with a description and lists among an agent's tasks. The command is the plugin's own: `bridge.mjs wait`, which waits until the delegate has done something more and prints that stretch of its log. It is allowed without a question, and it is the only command a delegate's subagent can run.
 
 A row in whose stretch a step failed is shown as failed, as a failed command of Claude's own subagent is: a command that exited with another code than 0, a tool call that failed, a step that was declined. The row's title is still what came before it; the step that failed is in what the row holds.
 

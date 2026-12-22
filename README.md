@@ -145,12 +145,12 @@ Claude writes these when you ask for them. The commands are `/delegate:run`, `/d
 
 Claude starts a delegate with its own Agent tool and continues it with SendMessage. Background runs, worktrees and stopping are Claude Code's own.
 
-**Live progress.** The line under the Agent row says who is working and what it did last, and the subagent opens into one row per stretch of work:
+**Live progress.** The line under the Agent row says who is working and what it did last, and the subagent opens into what the delegate says, as it says it, with one row per stretch of work in between:
 
 ```text
-Codex (gpt-6.2-astra) · 4s · message: I'll run the tests, then read the three latest commits.
-Codex (gpt-6.2-astra) · 9s · running command: npm test
-Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
+● I'll run the tests, then read the three latest commits.
+  Codex (gpt-6.2-astra) · 4s · running command: npm test
+  Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
 ```
 
 **A report that names its source.** The model, the outcome, the time, the permission it ran with, and the conversation's id, then the delegate's answer as it gave it. This one closed the review of this README:

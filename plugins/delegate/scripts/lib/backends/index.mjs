@@ -44,7 +44,8 @@ import { codexBackend } from "./codex.mjs";
  *
  * @typedef {{ type: "session", sessionId: string, model: string | null, effort?: string | null }   effort only where it is not already part of the model id
  *   | { type: "action", action: Action, output?: string }      a tool call finished; output is its clipped text
- *   | { type: "progress", text: string }                       interim message, thinking, or a tool call starting
+ *   | { type: "message", text: string }                        something the agent said on the way, whole; never its final answer, where that can be told
+ *   | { type: "progress", text: string }                       thinking, or a tool call starting
  *   | { type: "note", text: string }} BackendEvent
  *
  * @typedef {object} Action

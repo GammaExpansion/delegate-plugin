@@ -145,12 +145,12 @@ Claude writes these when you ask for them. The commands are `/delegate:run`, `/d
 
 Claude starts a delegate with its own Agent tool and continues it with SendMessage. Background runs, worktrees and stopping are Claude Code's own.
 
-**Live progress.** The line under the Agent row says who is working and what it did last, and the subagent opens into one row per stretch of work:
+**Live progress.** The line under the Agent row says who is working and what it did last, and the subagent opens into what the delegate says, as it says it, with one row per stretch of work in between:
 
 ```text
-Codex (gpt-6.2-astra) · 4s · message: I'll run the tests, then read the three latest commits.
-Codex (gpt-6.2-astra) · 9s · running command: npm test
-Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
+● I'll run the tests, then read the three latest commits.
+  Codex (gpt-6.2-astra) · 4s · running command: npm test
+  Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
 ```
 
 **A report that names its source.** The model, the outcome, the time, the permission it ran with, and the conversation's id, then the delegate's answer as it gave it. This one closed the review of this README:
@@ -165,7 +165,7 @@ Keep **native** in the H1. It earns its place as both a differentiator and a sea
 …
 ```
 
-**Steering while it works.** Changed your mind? Say so, and Claude passes it on to the delegate in the middle of its turn. It adjusts and carries on.
+**Steering while it works.** Changed your mind? Say so to Claude, or open the subagent and type to it. Your words reach the delegate in the middle of its turn. It adjusts and carries on.
 
 **Steering from the question.** When a delegate asks for permission, the question opens in Claude Code with the agent's own answers. Type instead of picking one, and your words go to the delegate.
 

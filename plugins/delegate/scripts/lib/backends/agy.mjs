@@ -326,18 +326,22 @@ export const agyBackend = {
 
     const actionsList = () => [...tools.values()];
 
-    // agy streams text in small chunks. Progress is reported in readable pieces:
-    // a buffer is flushed when a tool call starts, when the stream switches between
-    // thinking and answering, and every few seconds.
+    // agy streams text in small chunks. Thinking is reported in readable pieces, every few
+    // seconds. What it says is reported a stretch at a time, once it goes on to something
+    // else: the stretch still open at the end of the turn is its answer.
     const pending = { message: "", thinking: "" };
+    let writingShown = false;
     const flush = (kind) => {
       const value = pending[kind].trim();
       pending[kind] = "";
-      if (value) onEvent({ type: "progress", text: `${kind}: ${clipHead(value)}` });
+      if (kind === "message") writingShown = false;
+      if (value) onEvent(kind === "message" ? { type: "message", text: value } : { type: "progress", text: `thinking: ${clipHead(value)}` });
     };
     const flushTimer = setInterval(() => {
       flush("thinking");
-      flush("message");
+      if (!pending.message.trim() || writingShown) return;
+      writingShown = true;
+      onEvent({ type: "progress", text: "writing a message" });
     }, FLUSH_INTERVAL_MS);
     flushTimer.unref();
 
@@ -370,6 +374,7 @@ export const agyBackend = {
             // A new stretch: exactly one blank line between it and the one before.
             chunk = chunk.replace(/^\s+/, "");
             if (!chunk) return;
+            flush("message");
             text = `${text.trimEnd()}\n\n`;
           }
           messageBroken = false;
@@ -577,6 +582,7 @@ export const agyBackend = {
         const lateClose = !stepEndedSinceLastClose && !unanswered.length;
         if (!openTools().length && !lateClose) return null;
         if (openTools().length) {
+          flush("message");
           onEvent({ type: "note", text: "agy ended its turn with a command still running; waiting for it to carry on" });
         }
         const startedAt = Date.now();

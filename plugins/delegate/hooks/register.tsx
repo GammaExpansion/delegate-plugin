@@ -24,7 +24,7 @@
 import type { EngineInterface, Register, TurnStepChunk, TurnStepInput, TurnStepResult } from 'claude-code'
 import type { Progress, SpawnRecord, TurnRecord } from '../types'
 import { AGENT_NAME, AGENT_SPECS, BACKENDS, PRODUCT, backendOfType, labelOf, titleOf } from './agents'
-import { endTurn, handBack, handBackFailed, latestMessage, row, say } from './answer'
+import { deliveredText, endTurn, handBack, handBackFailed, latestMessage, row, say } from './answer'
 import { oneLine, runTurn, type ApprovalAnswer, type ApprovalRequest, type TurnControl } from './bridge'
 import { takeOptions } from './options'
 import { askedFor, covers, describe, grantFor, type Allowance, type Backend, type Grant } from './permissions'
@@ -44,6 +44,8 @@ type Run = {
   label: string
   /** What the delegate did last, for the next row's title. */
   line: string
+  /** What the delegate has said since the last row, to be shown before the next one. */
+  words: string[]
   /** The directory the bridge runs in, and so where its record is looked for. */
   cwd: string | null
   /** The bridge's handle on the turn, once it is up. */
@@ -64,6 +66,8 @@ type Run = {
   messages: { said: string; text: string; told: boolean; note: string | null }[]
   /** Messages that could not be passed on at all, as the report says it. */
   refused: string[]
+  /** Messages seen at `session.receive` whose row in the conversation is still to come. */
+  received: { kind: string; text: string }[]
   stopped: boolean
   /** Whether the report goes back through the hand-back tool (auto mode), once that is known. */
   viaTool: boolean | null
@@ -394,6 +398,7 @@ async function runDelegate(
         if (newlyAllowed !== null && continued === null) await saveAllowance($, backend, sessionId, newlyAllowed)
       },
       onActivity: line => show('running', line),
+      onMessage: text => void run.words.push(text),
       onApproval: request =>
         grant.approvals === 'ask'
           ? askUser($, backend, request, line => show('running', line), line => notes.push(line))
@@ -433,6 +438,7 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     startedAt: Date.now(),
     label: labelOf(backend, null, null),
     line: 'starting',
+    words: [],
     cwd: null,
     control: null,
     offset: 0,
@@ -440,6 +446,7 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     runsRows: true,
     messages: [],
     refused: [],
+    received: [],
     stopped: false,
     viaTool: null,
     reportRow: null,
@@ -526,6 +533,11 @@ async function followRun($: EngineInterface, run: Run): Promise<string> {
     await nap($, 20_000)
   }
   return text.length > ROW_TEXT_AT_MOST ? `…\n${text.slice(-ROW_TEXT_AT_MOST)}` : text || run.line
+}
+
+/** Takes what the delegate has said since the last row. */
+function wordsOf(run: Run): string {
+  return run.words.splice(0).join('\n\n')
 }
 
 /** A path as an argument for the shell a row's command runs in. */
@@ -626,9 +638,13 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     }
     const live = run
     const command = waitCommand($, live)
+    const words = wordsOf(live)
+    // What was just said stands above the row in full, so its title does not say it again.
+    const title = words !== '' && live.line.startsWith('message: ') ? 'working' : oneLine(live.line, 120)
     return yield* row(
       e,
-      `${live.label} · ${elapsed(Date.now() - live.startedAt)} · ${oneLine(live.line, 120)}`,
+      words,
+      `${live.label} · ${elapsed(Date.now() - live.startedAt)} · ${title}`,
       id => live.rows.set(id, command === undefined ? 'held' : 'run'),
       command,
     )
@@ -637,6 +653,11 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     runs.delete(agentId)
     if ('error' in run.settled) throw run.settled.error
     return yield* endTurn(e)
+  }
+  if (run.words.length > 0) {
+    // Said just before the end: shown on its own, or it would run into the report.
+    const ended = run
+    return yield* row(e, wordsOf(ended), `${ended.label} · ${elapsed(Date.now() - ended.startedAt)} · finished`, id => ended.rows.set(id, 'held'))
   }
   // The step that first sees the turn's end adds what there is to say about its messages.
   const text = run.reportRow === null ? withNotes(run.settled.text, messageNotes(run)) : run.settled.text
@@ -655,7 +676,7 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
   if (run.reportRow === null) {
     // One last row, whose result is the report: that is where the model reads it from.
     const done = run
-    return yield* row(e, `${done.label} · ${elapsed(Date.now() - done.startedAt)} · finished: handing the report back`, id => {
+    return yield* row(e, '', `${done.label} · ${elapsed(Date.now() - done.startedAt)} · finished: handing the report back`, id => {
       done.rows.set(id, 'held')
       done.reportRow = id
     })
@@ -764,8 +785,25 @@ export const register: Register = on => {
   on('session.receive', async ($, e, next) => {
     const received = await next(e)
     const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
-    if (run !== undefined && e.origin.kind !== 'task-notification' && received.text !== undefined) passOn(run, received.text)
+    if (run !== undefined && e.origin.kind !== 'task-notification' && received.text !== undefined) {
+      run.received.push({ kind: e.origin.kind, text: received.text })
+      passOn(run, received.text)
+    }
     return received
+  }).catch(($, e, next) => next(e))
+
+  // What a person types to a delegate in its own view raises no session.receive: it is seen
+  // only as the row it becomes. A message that did come that way becomes such a row too, and
+  // is not passed on twice.
+  on('session.append', { door: 'delivery' }, async ($, e, next) => {
+    const appended = await next(e)
+    const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
+    if (run === undefined || e.message.name !== 'queued_command' || e.origin.kind === 'task-notification') return appended
+    const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
+    const seen = run.received.findIndex(({ kind, text }) => kind === e.origin.kind || said.includes(text.trim()))
+    if (seen >= 0) run.received.splice(seen, 1)
+    else if (said !== '') passOn(run, said)
+    return appended
   }).catch(($, e, next) => next(e))
 
   on('turn.step', async function* ($, e, next) {
@@ -815,7 +853,7 @@ export const register: Register = on => {
           return ran
         }
         // Claude Code moved the row to the background, to let a message for the delegate in:
-        // it has been passed on (session.receive, below), and the next row goes on from here.
+        // it has been passed on (session.receive, above), and the next row goes on from here.
         if ('result' in ran && isMovedToBackground(ran.result)) return ran
         // Refused, or it did not run as meant (plan mode, no node in that shell): the
         // rows of this turn are answered here from now on.

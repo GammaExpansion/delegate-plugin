@@ -64,6 +64,19 @@ const PERMISSIONS_ID = 901;
 
 async function playTurn(input) {
   if (scenario === "approval") return askApproval();
+  if (scenario === "talk") {
+    const said = (id, text, more = {}) => notify("item/completed", { threadId: MAIN, turnId: TURN, item: { id, type: "agentMessage", text, ...more } });
+    const ran = (id) => {
+      notify("item/started", { threadId: MAIN, turnId: TURN, item: { id, type: "commandExecution", command: "npm test", status: "inProgress" } });
+      notify("item/completed", { threadId: MAIN, turnId: TURN, item: { id, type: "commandExecution", command: "npm test", status: "completed", exitCode: 0 } });
+    };
+    said("t1", "I will run the tests.", { phase: "commentary" });
+    ran("x1");
+    said("t2", "Half way.\n\nOnce more.");
+    ran("x2");
+    said("t3", "All passed.");
+    return endTurn();
+  }
   if (scenario === "steer" || (scenario === "steer-late" && turns === 1)) {
     return notify("item/started", { threadId: MAIN, turnId: TURN, item: { id: "s1", type: "commandExecution", command: "npm test", status: "inProgress" } });
   }

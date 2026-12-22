@@ -608,6 +608,55 @@ test("wait holds on while a turn runs, and returns once there is news", async ()
   assert.match(news.text, /the user answered: accept/);
 });
 
+/** What the delegate said on the way, as the plugin is told of it. */
+const spoken = (events) => events.filter((event) => event.type === "event" && event.event.type === "message").map((event) => event.event.text);
+
+test("what Codex says on the way comes whole, and its answer only as the result", async () => {
+  const { result, events } = await runTurn({ backend: "codex", permission: "read-only" }, { env: { FAKE_CODEX_SCENARIO: "talk" } });
+  // The second is not marked as interim: that shows once Codex goes on. The last one is the answer.
+  assert.deepEqual(spoken(events), ["I will run the tests.", "Half way.\n\nOnce more."]);
+  assert.equal(result.result.text, "All passed.");
+});
+
+test("agy: what it says on the way comes a stretch at a time, and its last words only as the result", async () => {
+  const { result, events } = await runTurn(
+    { backend: "agy", permission: "accept-edits" },
+    { env: { FAKE_AGY_SCENARIO: "steer" }, onEvent: (event, ctx) => isProgress(event, "npm test") && tell(ctx, 1, "only the unit tests") }
+  );
+  assert.deepEqual(spoken(events), ["Started the tests."]);
+  assert.equal(result.result.text, "Started the tests.\n\nHeard: only the unit tests");
+});
+
+test("wait returns at once when the delegate says something, however long it would go on gathering", async () => {
+  let waited = null;
+  await runTurn(
+    { backend: "agy", permission: "accept-edits" },
+    {
+      env: { FAKE_AGY_SCENARIO: "steer" },
+      onEvent: (event, ctx) => {
+        if (!isProgress(event, "npm test")) return;
+        const startedAt = Date.now();
+        const child = spawn(process.execPath, [BRIDGE, "wait", ctx.jobId, "--from", "0"], {
+          cwd: scratch,
+          env: { ...process.env, ...STATE, DELEGATE_ROW_SETTLE_MS: "60000" }
+        });
+        let out = "";
+        child.stdout.on("data", (chunk) => (out += chunk));
+        waited = new Promise((resolve) =>
+          child.on("exit", () => {
+            resolve({ ...JSON.parse(out), tookMs: Date.now() - startedAt });
+            tell(ctx, 1, "go on");
+          })
+        );
+      }
+    }
+  );
+  const { status, text, tookMs } = await waited;
+  assert.equal(status, "running");
+  assert.match(text, /^\[\d\d:\d\d:\d\d\] message: Started the tests\.$/m);
+  assert.ok(tookMs < 10_000, `took ${tookMs} ms`);
+});
+
 test("a turn that nothing follows is stopped when its lease runs out, and says so", async () => {
   const { result } = await runTurn(
     { backend: "agy", permission: "default", approvals: "ask", leaseSec: 1 },

@@ -11,7 +11,8 @@
 // when the delegate has done something more; where that command cannot be run, the plugin
 // answers the call itself. Claude Code shows such a call by its description and lists it
 // among the agent's tasks, so the rows read as what the delegate did, one after the other,
-// and no step is long enough to be taken for a stalled agent.
+// and no step is long enough to be taken for a stalled agent. What the delegate says on the
+// way goes before the next row, as text.
 
 import type { EngineInterface, TurnStepChunk, TurnStepInput, TurnStepResult } from 'claude-code'
 
@@ -46,18 +47,21 @@ export async function* say(e: TurnStepInput, text: string): Step {
 const HELD_ROW = ': progress of the delegate - this row runs no command'
 
 /**
- * A stretch of the delegate's work as a row, titled with what it did last. `command` is
- * what the row runs; left out, the row runs nothing and is answered by the plugin.
- * Returns the call's id through `onId`.
+ * A stretch of the delegate's work as a row, titled with what it did last. `words` is what
+ * the delegate has said since the last row: it goes before this one, as a model's words go
+ * before its call. `command` is what the row runs; left out, the row runs nothing and is
+ * answered by the plugin. Returns the call's id through `onId`.
  */
-export async function* row(e: TurnStepInput, title: string, onId: (id: string) => void, command?: string): Step {
+export async function* row(e: TurnStepInput, words: string, title: string, onId: (id: string) => void, command?: string): Step {
   const id = newToolUseId()
   onId(id)
+  const index = words === '' ? 0 : 1
+  if (words !== '') yield { kind: 'text', index: 0, text: words }
   const input = command === undefined ? { command: HELD_ROW, description: title } : { command, description: title, timeout: 150_000 }
-  yield { kind: 'tool', index: 0, id, name: 'Bash' }
-  yield { kind: 'input', index: 0, json: JSON.stringify(input) }
+  yield { kind: 'tool', index, id, name: 'Bash' }
+  yield { kind: 'input', index, json: JSON.stringify(input) }
   yield { kind: 'stop', stopReason: 'tool_use', usage: null }
-  return { turnId: e.turnId, index: e.index, answer: '', toolUses: [{ name: 'Bash', input }], stopReason: 'tool_use', usage: null }
+  return { turnId: e.turnId, index: e.index, answer: words, toolUses: [{ name: 'Bash', input }], stopReason: 'tool_use', usage: null }
 }
 
 /** Nothing more to say: the report went through the hand-back tool. */
@@ -94,4 +98,17 @@ export async function latestMessage($: EngineInterface, agentId: string): Promis
     }
   }
   return ''
+}
+
+/**
+ * What was said, out of the text Claude Code puts around a message that arrives while its
+ * reader works. Where that wording is not the known one, the message stays inside it.
+ */
+export function deliveredText(row: string): string {
+  return row
+    .replace(/<\/?system-reminder\b[^>]*>/g, '')
+    .trim()
+    .replace(/^The [^\n]* while you were working:\n/, '')
+    .replace(/\n\n(?:This is how Claude Code surfaces|Address (?:this|the message above))[^\n]*$/, '')
+    .trim()
 }

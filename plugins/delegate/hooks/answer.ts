@@ -100,15 +100,21 @@ export async function latestMessage($: EngineInterface, agentId: string): Promis
   return ''
 }
 
+const WRAPPED = /^The [^\n]* while you were working:\n/
+
 /**
  * What was said, out of the text Claude Code puts around a message that arrives while its
  * reader works. Where that wording is not the known one, the message stays inside it.
  */
 export function deliveredText(row: string): string {
-  return row
-    .replace(/<\/?system-reminder\b[^>]*>/g, '')
+  const text = row
     .trim()
-    .replace(/^The [^\n]* while you were working:\n/, '')
+    .replace(/^<system-reminder\b[^>]*>/, '')
+    .replace(/<\/system-reminder\b[^>]*>$/, '')
+    .trim()
+  if (!WRAPPED.test(text)) return text
+  return text
+    .replace(WRAPPED, '')
     .replace(/\n\n(?:This is how Claude Code surfaces|Address (?:this|the message above))[^\n]*$/, '')
     .trim()
 }

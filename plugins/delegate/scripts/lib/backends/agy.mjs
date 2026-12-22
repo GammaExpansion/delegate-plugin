@@ -687,7 +687,7 @@ export const agyBackend = {
       const daemons = actions.filter((action) => stillOpen(action) && action.daemon);
       if (daemons.length) notes.push(`agy left a command running, as it meant to: ${named(daemons)}`);
 
-      return { status, sessionId, model: usedModel, permission: permissionName, text: answer, actions, usage, error, notes };
+      return { status, sessionId, model: usedModel, permission: permissionName, text: answer, ending: promptDropped ? "" : pending.message.trim(), actions, usage, error, notes };
     } finally {
       stopGrace();
       clearInterval(flushTimer);

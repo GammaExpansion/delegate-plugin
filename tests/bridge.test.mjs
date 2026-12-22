@@ -616,6 +616,7 @@ test("what Codex says on the way comes whole, and its answer only as the result"
   // The second is not marked as interim: that shows once Codex goes on. The last one is the answer.
   assert.deepEqual(spoken(events), ["I will run the tests.", "Half way.\n\nOnce more."]);
   assert.equal(result.result.text, "All passed.");
+  assert.equal(result.result.ending, "All passed.");
 });
 
 test("agy: what it says on the way comes a stretch at a time, and its last words only as the result", async () => {
@@ -625,6 +626,7 @@ test("agy: what it says on the way comes a stretch at a time, and its last words
   );
   assert.deepEqual(spoken(events), ["Started the tests."]);
   assert.equal(result.result.text, "Started the tests.\n\nHeard: only the unit tests");
+  assert.equal(result.result.ending, "Heard: only the unit tests");
 });
 
 test("wait returns at once when the delegate says something, however long it would go on gathering", async () => {

@@ -46,7 +46,7 @@ type BackendEvent =
   | { type: 'progress'; text: string }
   | { type: 'note'; text: string }
 
-type RunResult = { status: 'completed' | 'cancelled' | 'failed'; sessionId: string | null; model: string | null }
+type RunResult = { status: 'completed' | 'cancelled' | 'failed'; sessionId: string | null; model: string | null; ending?: string }
 
 type BridgeEvent =
   | { type: 'ready'; controlDir: string; token: string; jobId: string | null; jobDir?: string | null }
@@ -85,7 +85,14 @@ export type TurnHooks = {
   onApproval: (request: ApprovalRequest) => Promise<ApprovalAnswer>
 }
 
-export type TurnOutcome = { report: string | null; status: RunResult['status'] | null; error: string | null }
+export type TurnOutcome = {
+  report: string | null
+  status: RunResult['status'] | null
+  error: string | null
+  sessionId: string | null
+  /** What the agent said last, where onMessage has not given it. */
+  ending: string
+}
 
 export function oneLine(text: string, max = 140): string {
   const flat = text.replace(/\s+/g, ' ').trim()
@@ -119,7 +126,7 @@ export async function runTurn($: EngineInterface, request: TurnRequest, hooks: T
     env: await $.process.hookEnv().catch(() => ({})),
     input: JSON.stringify(request),
   })
-  const outcome: TurnOutcome = { report: null, status: null, error: null }
+  const outcome: TurnOutcome = { report: null, status: null, error: null, sessionId: null, ending: '' }
   let controlDir: string | null = null
   // Every file written to the control directory carries the turn's token, which the bridge
   // sent on stdout only: a delegate that can write there cannot answer for the user.
@@ -184,6 +191,8 @@ export async function runTurn($: EngineInterface, request: TurnRequest, hooks: T
       case 'result':
         outcome.report = event.report
         outcome.status = event.result.status
+        outcome.sessionId = event.result.sessionId
+        outcome.ending = event.result.ending ?? ''
         return
       case 'error':
         outcome.error = event.message

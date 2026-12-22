@@ -1,0 +1,13 @@
+{
+  "name": "delegate-agy",
+  "displayName": "Delegate",
+  "version": "0.1.0",
+  "description": "Hand tasks to OpenAI Codex as an Antigravity subagent: in the background, several at once, with follow-ups.",
+  "author": { "name": "GammaExpansion", "url": "https://github.com/GammaExpansion" },
+  "repository": "https://github.com/GammaExpansion/delegate-plugin",
+  "suggestedPrompts": [
+    "Ask Codex what this repository does, in three sentences",
+    "Have Codex review my uncommitted changes in the background",
+    "Ask Codex for a second opinion on the plan above"
+  ]
+}

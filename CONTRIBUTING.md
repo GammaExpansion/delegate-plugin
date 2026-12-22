@@ -20,6 +20,16 @@ claude plugin test plugins/delegate
 
 `node --test` runs the bridge and both backends against stand-ins for `codex app-server` and `agy acp` (`tests/fixtures/`), so it needs neither CLI. `claude plugin test` runs the mod's own tests. The behaviour of the real backends, and of the hooks inside Claude Code, was checked by hand.
 
+## The Antigravity plugin
+
+`plugins/delegate-agy/` is an experimental plugin for Antigravity that hands tasks to Codex; [its README](plugins/delegate-agy/README.md) says how it works. It holds a copy of `plugins/delegate/scripts/`, because agy refuses links that lead out of a plugin. After a change there, run:
+
+```bash
+node scripts/sync-agy.mjs
+```
+
+`node --test` fails while the copy is out of date.
+
 ## Adding a backend
 
 Paths in this section are relative to `plugins/delegate/`.

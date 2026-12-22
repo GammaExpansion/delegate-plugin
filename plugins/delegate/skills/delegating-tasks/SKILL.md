@@ -51,7 +51,7 @@ It follows this conversation's permission mode, read at every start and continua
 - Follow up, or answer a delegate's question, with SendMessage to the same subagent, sending only what is new. It keeps its model. A new subagent remembers nothing.
 - Every report has a `session: <id>` line. To continue a conversation from an earlier Claude session, start a new subagent of the same backend with `--resume <id>`; after that SendMessage continues it. Use only an id the user or the project's notes give, and keep the id of a conversation that should outlive this session.
 - With `--resume` and no `--model`, the backend picks the model: write `--model` if the conversation must stay on one.
-- To correct a delegate or add to its task while it works in the background, send it a message: it goes into the running turn, and one report answers it all. First-line options have no effect there. If a message came too late, the report has a `note:` that says so: send it again.
+- To correct a delegate or add to its task while it works in the background, send it a message: it goes into the running turn, and one report answers it all. First-line options have no effect there. One that comes as the delegate finishes is answered in an extra turn, under a second headline in the same report.
 - One conversation takes one turn at a time: keep a separate task for after the report, and do not `--resume` a session a delegate is still working on.
 - A session that cannot be resumed fails the turn, and nothing is started in its place. Tell the user before starting a new conversation, whose brief has to carry what matters. A different `--resume` to a subagent that already has a conversation is refused.
 

@@ -648,6 +648,7 @@ export const codexBackend = {
         sessionId: threadId,
         model: usedModel,
         text,
+        ending: text,
         actions,
         usage: toUsage(usage),
         error: status === "failed" ? turn.error?.message ?? lastError ?? "Codex reported a failed turn." : null,

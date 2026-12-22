@@ -124,4 +124,6 @@ test('a message typed to a delegate is taken out of what Claude Code writes arou
   // Wording it does not know stays, with the message inside.
   expect(deliveredText('<system-reminder>\nA person says:\nHi\n</system-reminder>')).toBe('A person says:\nHi')
   expect(deliveredText('')).toBe('')
+  // Tags in the message itself are the person's own words.
+  expect(deliveredText(typed('Look for <system-reminder> in x.ts'))).toBe('Look for <system-reminder> in x.ts')
 })

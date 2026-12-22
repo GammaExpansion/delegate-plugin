@@ -62,6 +62,7 @@ import { codexBackend } from "./codex.mjs";
  * @property {string} [permission]   The option the turn ran with, where it is not the one asked for.
  * @property {string | null} model
  * @property {string} text
+ * @property {string} [ending]   What the agent said last, where no "message" event has given it: its answer, or the end of it.
  * @property {Action[]} actions
  * @property {{ inputTokens: number, outputTokens: number, totalTokens: number } | null} usage
  * @property {string | null} error

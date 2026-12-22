@@ -68,6 +68,16 @@ type Run = {
   refused: string[]
   /** Messages seen at `session.receive` whose row in the conversation is still to come. */
   received: { kind: string; text: string }[]
+  /** Whether a person spoke to the delegate in the subagent's own view, and so reads it there. */
+  typed: boolean
+  /** The delegate's last words, until they are shown between the rows; empty where they have been. */
+  ending: string
+  /** Goes on with the conversation once the backend's turn has completed, for what came as it ended. */
+  goOn: ((task: string) => Promise<string | null>) | null
+  /** The reports of the backend's turns before the last one, with what made it go on. */
+  before: string[]
+  /** The whole report, once it is on its way back. */
+  report: string | null
   stopped: boolean
   /** Whether the report goes back through the hand-back tool (auto mode), once that is known. */
   viaTool: boolean | null
@@ -80,6 +90,9 @@ type Run = {
 
 /** The turn each delegate has in flight, by agent. */
 const runs = new Map<string, Run>()
+
+/** Delegates whose next turn starts with what a person typed in the subagent's own view. */
+const typedTo = new Set<string>()
 
 /** Agents found not to be delegates, so that their steps are passed on without a lookup. */
 const notOurs = new Set<string>()
@@ -363,55 +376,66 @@ async function runDelegate(
   }
   show('running', 'starting')
 
-  const outcome = await runTurn(
-    $,
-    {
-      backend,
-      cwd,
-      prompt: leading.task,
-      permission: grant.permission,
-      sandbox: grant.sandbox,
-      approvals: grant.approvals,
-      mode: grant.mode,
-      model,
-      effort,
-      resumeSessionId: leading.resume ?? before?.sessionId ?? null,
-      leaseSec: LEASE_SEC,
-    },
-    {
-      onReady: control => {
-        run.control = control
-        if (run.stopped) void control.cancel()
-        run.messages.forEach((message, at) => void control.tell(at + 1, message.text))
+  const turn = async (prompt: string, resumeSessionId: string | null): Promise<string | null> => {
+    const outcome = await runTurn(
+      $,
+      {
+        backend,
+        cwd,
+        prompt,
+        permission: grant.permission,
+        sandbox: grant.sandbox,
+        approvals: grant.approvals,
+        mode: grant.mode,
+        model,
+        effort,
+        resumeSessionId,
+        leaseSec: LEASE_SEC,
       },
-      onTold: id => {
-        const message = run.messages[id - 1]
-        if (message !== undefined) message.told = true
+      {
+        onReady: control => {
+          run.control = control
+          if (run.stopped) void control.cancel()
+          run.messages.forEach((message, at) => void control.tell(at + 1, message.text))
+        },
+        onTold: id => {
+          const message = run.messages[id - 1]
+          if (message !== undefined) message.told = true
+        },
+        onSession: async (sessionId, usedModel, usedEffort) => {
+          run.label = labelOf(backend, usedModel ?? model, usedEffort)
+          show('running', 'started')
+          // The model and effort kept are the ones asked for, so that a conversation left
+          // to the backend's default stays on it.
+          await saveConversation($, agentId, { backend, sessionId, model, effort, at: Date.now() })
+          // A conversation that began with this turn has its id only now.
+          if (newlyAllowed !== null && continued === null) await saveAllowance($, backend, sessionId, newlyAllowed)
+        },
+        onActivity: line => show('running', line),
+        onMessage: text => void run.words.push(text),
+        onApproval: request =>
+          grant.approvals === 'ask'
+            ? askUser($, backend, request, line => show('running', line), line => notes.push(line))
+            : Promise.resolve(null),
       },
-      onSession: async (sessionId, usedModel, usedEffort) => {
-        run.label = labelOf(backend, usedModel ?? model, usedEffort)
-        show('running', 'started')
-        // The model and effort kept are the ones asked for, so that a conversation left
-        // to the backend's default stays on it.
-        await saveConversation($, agentId, { backend, sessionId, model, effort, at: Date.now() })
-        // A conversation that began with this turn has its id only now.
-        if (newlyAllowed !== null && continued === null) await saveAllowance($, backend, sessionId, newlyAllowed)
-      },
-      onActivity: line => show('running', line),
-      onMessage: text => void run.words.push(text),
-      onApproval: request =>
-        grant.approvals === 'ask'
-          ? askUser($, backend, request, line => show('running', line), line => notes.push(line))
-          : Promise.resolve(null),
-    },
-  )
+    )
 
-  if (run.stopped) {
-    show('cancelled', 'stopped')
-    return null
+    if (run.stopped) {
+      show('cancelled', 'stopped')
+      return null
+    }
+    show(outcome.status ?? 'failed', outcome.error === null ? (outcome.status ?? 'done') : oneLine(outcome.error, 100))
+    const { sessionId } = outcome
+    run.ending = outcome.ending
+    if (outcome.status === 'completed' && sessionId !== null) {
+      run.goOn = task => {
+        show('running', 'starting')
+        return turn(task, sessionId)
+      }
+    }
+    return withNotes(outcome.report ?? failed(backend, outcome.error ?? 'unknown'), notes.splice(0))
   }
-  show(outcome.status ?? 'failed', outcome.error === null ? (outcome.status ?? 'done') : oneLine(outcome.error, 100))
-  return withNotes(outcome.report ?? failed(backend, outcome.error ?? 'unknown'), notes)
+  return turn(leading.task, continued)
 }
 
 /** Whether this run of the delegate hands its report back through the tool, or says it. */
@@ -447,17 +471,56 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     messages: [],
     refused: [],
     received: [],
+    typed: typedTo.delete(agentId),
+    ending: '',
+    goOn: null,
+    before: [],
+    report: null,
     stopped: false,
     viaTool: null,
     reportRow: null,
     settled: null,
     done: Promise.resolve(),
   }
-  run.done = runDelegate($, agentId, backend, run).then(
+  settle(run, runDelegate($, agentId, backend, run))
+  return run
+}
+
+function settle(run: Run, turn: Promise<string | null>): void {
+  run.settled = null
+  run.done = turn.then(
     text => void (run.settled = { text }),
     (error: unknown) => void (run.settled = { error }),
   )
-  return run
+}
+
+/**
+ * Goes on, in the same conversation, with what came too late for the backend's turn: the
+ * subagent has not ended, and whoever spoke to it waits for an answer.
+ */
+function goOnWithLate(run: Run, goOn: (task: string) => Promise<string | null>, report: string): void {
+  const late = run.messages.filter(message => !message.told)
+  run.messages = run.messages.filter(message => message.told)
+  run.before.push(
+    withNotes(report, messageNotes(run)),
+    `As that turn ended, the delegate was told ${late.map(({ said }) => `"${oneLine(said, 200)}"`).join(' and ')}, and went on:`,
+  )
+  run.messages = []
+  run.refused = late.flatMap(({ note }) => (note === null ? [] : [note]))
+  run.goOn = null
+  run.reportRow = null
+  run.report = null
+  run.control = null
+  run.offset = 0
+  settle(run, goOn(late.map(({ text }) => text).join('\n\n')))
+}
+
+/**
+ * Gives a turn a moment to start: one that fails at once (a bad option, a session that is
+ * gone) is then over, and one that starts has its bridge up, so that its first row can run.
+ */
+async function startSoon($: EngineInterface, run: Run): Promise<void> {
+  for (let waited = 0; run.settled === null && run.control === null && waited < 2000; waited += 100) await $.clock.sleep(100)
 }
 
 /** Stops a turn in flight: its bridge interrupts the backend and records how far it got. */
@@ -476,6 +539,9 @@ async function nap($: EngineInterface, ms: number): Promise<void> {
 async function settleSoon($: EngineInterface, run: Run, ms: number): Promise<void> {
   for (let waited = 0; run.settled === null && waited < ms; waited += 500) await Promise.race([run.done, nap($, 500)])
 }
+
+/** Whether a message is a person's own, and not Claude's, another agent's or a machine's. */
+const isTyped = (kind: string) => !['coordinator', 'peer', 'peer-send-message', 'task-notification', 'scheduled-trigger', 'observer'].includes(kind)
 
 /** Passes on what is said to the subagent while its turn runs: the backend goes on with it. */
 function passOn(run: Run, said: string): void {
@@ -498,7 +564,7 @@ function passOn(run: Run, said: string): void {
 /** What the report says about messages sent during the turn: only what did not go as meant. */
 function messageNotes(run: Run): string[] {
   const notes = run.messages.map(({ said, told, note }) =>
-    told ? note : `a message sent to this delegate came too late for this turn and was not passed on. Send it again to go on: "${oneLine(said, 200)}"`,
+    told ? note : `a message sent to this delegate was not passed on to it: "${oneLine(said, 200)}"`,
   )
   return [...run.refused, ...notes.filter(note => note !== null)]
 }
@@ -626,11 +692,23 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     await setTurn($, e.turnId, { handBackId: null, report: null })
     run = startRun($, e.turnId, agentId, backend, await awaitSpawn($, agentId))
     runs.set(agentId, run)
-    // A turn that fails before it starts (a bad option, a session that is gone) is over at
-    // once; one that starts has its bridge up within a moment, and its first row can run.
-    for (let waited = 0; run.settled === null && run.control === null && waited < 2000; waited += 100) await $.clock.sleep(100)
+    await startSoon($, run)
   }
 
+  if (run.settled !== null && 'text' in run.settled && run.settled.text !== null) {
+    run.viaTool ??= handsBack(agentId, run.spawn)
+    const goOn = run.messages.some(message => !message.told) ? run.goOn : null
+    // The hand-back tool gives the report to the caller only. Someone who spoke to the
+    // delegate here is shown its last words here, as they are where a report is said.
+    if (run.typed && run.ending !== '' && (run.viaTool || goOn !== null)) {
+      run.words.push(run.ending)
+      run.ending = ''
+    }
+    if (goOn !== null) {
+      goOnWithLate(run, goOn, run.settled.text)
+      await startSoon($, run)
+    }
+  }
   if (run.settled === null) {
     if (signal.aborted) {
       stopRun(run)
@@ -654,21 +732,20 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     if ('error' in run.settled) throw run.settled.error
     return yield* endTurn(e)
   }
-  if (run.words.length > 0) {
+  run.viaTool ??= handsBack(agentId, run.spawn)
+  const text = run.report ?? [...run.before, withNotes(run.settled.text, messageNotes(run))].join('\n\n')
+  const reviewed = run.viaTool && text.length <= REVIEWED_AT_MOST
+  if (run.words.length > 0 && !(reviewed && run.reportRow === null)) {
     // Said just before the end: shown on its own, or it would run into the report.
     const ended = run
     return yield* row(e, wordsOf(ended), `${ended.label} · ${elapsed(Date.now() - ended.startedAt)} · finished`, id => ended.rows.set(id, 'held'))
   }
-  // The step that first sees the turn's end adds what there is to say about its messages.
-  const text = run.reportRow === null ? withNotes(run.settled.text, messageNotes(run)) : run.settled.text
-  run.settled = { text }
-  run.viaTool ??= handsBack(agentId, run.spawn)
   if (!run.viaTool) {
     runs.delete(agentId)
     await setTurn($, e.turnId, { handBackId: null, report: text })
     return yield* say(e, text)
   }
-  if (text.length > REVIEWED_AT_MOST) {
+  if (!reviewed) {
     // Too long for the model to be shown whole: the plugin hands it back itself.
     runs.delete(agentId)
     return yield* handBack(e, text, id => void setTurn($, e.turnId, { handBackId: id, report: text }).catch(() => {}))
@@ -676,7 +753,8 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
   if (run.reportRow === null) {
     // One last row, whose result is the report: that is where the model reads it from.
     const done = run
-    return yield* row(e, '', `${done.label} · ${elapsed(Date.now() - done.startedAt)} · finished: handing the report back`, id => {
+    done.report = text
+    return yield* row(e, wordsOf(done), `${done.label} · ${elapsed(Date.now() - done.startedAt)} · finished: handing the report back`, id => {
       done.rows.set(id, 'held')
       done.reportRow = id
     })
@@ -795,14 +873,24 @@ export const register: Register = on => {
   // What a person types to a delegate in its own view raises no session.receive: it is seen
   // only as the row it becomes. A message that did come that way becomes such a row too, and
   // is not passed on twice.
-  on('session.append', { door: 'delivery' }, async ($, e, next) => {
+  on('session.append', { door: ['delivery', 'prompt'] }, async ($, e, next) => {
     const appended = await next(e)
-    const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
+    if (e.agentId === undefined) return appended
+    // A turn is about to start with this.
+    if (e.door === 'prompt') {
+      if (isTyped(e.origin.kind)) typedTo.add(e.agentId)
+      else typedTo.delete(e.agentId)
+      return appended
+    }
+    const run = runs.get(e.agentId)
     if (run === undefined || e.message.name !== 'queued_command' || e.origin.kind === 'task-notification') return appended
     const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
     const seen = run.received.findIndex(({ kind, text }) => kind === e.origin.kind || said.includes(text.trim()))
     if (seen >= 0) run.received.splice(seen, 1)
-    else if (said !== '') passOn(run, said)
+    else if (said !== '') {
+      run.typed ||= isTyped(e.origin.kind)
+      passOn(run, said)
+    }
     return appended
   }).catch(($, e, next) => next(e))
 
@@ -835,8 +923,8 @@ export const register: Register = on => {
     const run = runs.get(e.agentId)
     const kind = run?.rows.get(e.tool_use_id)
     if (run === undefined || kind === undefined) return { deny: 'A delegate runs no commands of its own.' }
-    if (run.reportRow === e.tool_use_id && run.settled !== null && 'text' in run.settled && run.settled.text !== null) {
-      return { result: { stdout: run.settled.text, stderr: '', interrupted: false } as never }
+    if (run.reportRow === e.tool_use_id && run.report !== null) {
+      return { result: { stdout: run.report, stderr: '', interrupted: false } as never }
     }
     const onStop = () => stopRun(run)
     next.signal.addEventListener('abort', onStop, { once: true })

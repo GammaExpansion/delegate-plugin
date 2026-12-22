@@ -61,10 +61,8 @@ function settingsFor({ permission, sandbox }) {
 // told, at most this many times, that nobody can approve and asked to finish without.
 const MAX_NUDGES = 2;
 
-/** The user's own words about requests they did not allow, as agy is told them next. */
-function relayWords(entries) {
-  return entries.map(({ what, words }) => `About your request (${what}): the user did not allow it, and wrote:\n\n${words}`).join("\n\n");
-}
+/** The user's own words about a request they did not allow, as agy is told them. */
+const relayWords = (what, words) => `About your request (${what}): the user did not allow it, and wrote:\n\n${words}`;
 
 /** What agy is told after requests of its were declined and it stopped without a word. */
 function nudgeAfterDeclines(declined) {
@@ -267,7 +265,7 @@ export const agyBackend = {
    * @param {import("./index.mjs").RunOptions} options
    * @returns {Promise<import("./index.mjs").RunResult>}
    */
-  async run({ cwd, prompt, permission, sandbox, model, effort, resumeSessionId, signal, traceFile, onEvent, onApproval }) {
+  async run({ cwd, prompt, permission, sandbox, model, effort, resumeSessionId, signal, traceFile, onEvent, onApproval, onListening }) {
     const { permission: askedPermission, settings: policy } = settingsFor({ permission, sandbox });
     // The option the turn really runs with: another one where agy refuses auto.
     let permissionName = askedPermission;
@@ -287,12 +285,44 @@ export const agyBackend = {
     // Requests declined since agy last said anything. If its turn ends with some still
     // here, it stopped at the refusal without a word (see MAX_NUDGES).
     const unanswered = [];
-    // What the user wrote in place of answering a request. agy takes no message during a
-    // turn, so it is told after the turn, whatever it said meanwhile.
-    const userWords = [];
     // agy speaks in several stretches, with thinking and tool calls in between. They are
     // kept apart in the final message, or one stretch would run straight into the next.
     let messageBroken = false;
+    // Set when agy is told something while it works: its next model step is a new stretch.
+    let breaksAtNextStep = false;
+
+    // A prompt sent while agy is still at work on another steers it: agy ends the earlier
+    // one at once, goes on with what it was doing, and answers the later one when it is
+    // done. So the turn is over when the newest prompt is.
+    let newest = null;
+    let closed = false;
+    // Resolved once the user's words in place of an answer have been sent. agy can end its
+    // turn at the refusal before that.
+    let wordsSent = Promise.resolve();
+    const post = (message) => {
+      unanswered.length = 0;
+      const sent = { over: false, outcome: null };
+      sent.outcome = client.request("session/prompt", { sessionId, prompt: [{ type: "text", text: message }] }).finally(() => (sent.over = true));
+      sent.outcome.catch(() => {}); // Heard where it is waited for.
+      newest = sent;
+      return sent;
+    };
+    /** Says something to agy while it works. Resolves to whether agy took it. */
+    const say = async (message) => {
+      if (cancelled || closed || !newest) return false;
+      const before = newest;
+      if (before.over) messageBroken = true;
+      else breaksAtNextStep = true;
+      const sent = post(message);
+      try {
+        await Promise.race([before.outcome, sent.outcome]);
+        return true;
+      } catch {
+        // Refused, with the turn it was meant for still going: that one goes on as it was.
+        if (!before.over && newest === sent) newest = before;
+        return false;
+      }
+    };
 
     const actionsList = () => [...tools.values()];
 
@@ -326,6 +356,8 @@ export const agyBackend = {
         case "usage_update":
           // agy reports usage at the end of each model step.
           stepEndedSinceLastClose = true;
+          if (breaksAtNextStep) messageBroken = true;
+          breaksAtNextStep = false;
           return;
         case "agent_message_chunk":
           // After a cancel agy emits a "stream was interrupted, please continue" line.
@@ -423,7 +455,11 @@ export const agyBackend = {
           return { outcome: { outcome: "cancelled" } };
         }
         const words = answer && typeof answer === "object" && typeof answer.text === "string" ? answer.text.trim() : "";
-        if (words) userWords.push({ what: `${entry.kind ?? "tool"} ${oneLine(entry.title, 160)}`, words });
+        if (words) {
+          onEvent({ type: "note", text: "passing the user's words on to agy" });
+          const relayed = relayWords(`${entry.kind ?? "tool"} ${oneLine(entry.title, 160)}`, words);
+          wordsSent = new Promise((sent) => setTimeout(() => sent(void say(relayed)), 0)); // after the refusal has gone out
+        }
         const picked =
           typeof answer === "string" ? choices.find((choice) => choice.id === answer) : null;
         allow = Boolean(picked?.allow);
@@ -531,8 +567,9 @@ export const agyBackend = {
 
       /**
        * Wait out the work agy carries on with after ending its turn (see OPEN above).
-       * Returns null when that work is over. Otherwise it says what happened, and
-       * whether it is fatal: agy going down is, a command that just never ends is not.
+       * Returns null when that work is over, or agy has been told something more and is
+       * working on that. Otherwise it says what happened, and whether it is fatal: agy
+       * going down is, a command that just never ends is not.
        */
       const settleBackground = async () => {
         // A command can also end just before the turn does, with agy's step on its result
@@ -543,10 +580,11 @@ export const agyBackend = {
           onEvent({ type: "note", text: "agy ended its turn with a command still running; waiting for it to carry on" });
         }
         const startedAt = Date.now();
+        const ended = newest;
         const silenceMs = backgroundSilenceMs();
         const limitMs = backgroundLimitMs();
         let wakeMs = openTools().length ? BACKGROUND_WAKE_MS : LATE_CLOSE_WAKE_MS;
-        while (!cancelled && !stopWaiting) {
+        while (!cancelled && !stopWaiting && newest === ended) {
           if (failure) return { fatal: true, message: `agy stopped while it was still at work after ending its turn. ${failure.message}` };
           await sleep(BACKGROUND_TICK_MS);
           const now = Date.now();
@@ -577,14 +615,16 @@ export const agyBackend = {
       // ends without any never reached the model: agy dropped the prompt.
       const dropped = (outcome) => outcome?.stopReason === "end_turn" && !outcome.usage;
       const send = async (message) => {
-        const outcome = await Promise.race([
-          client.request("session/prompt", { sessionId, prompt: [{ type: "text", text: message }] }),
-          client.failure,
-          gaveUp
-        ]);
-        usage = addUsage(usage, toUsage(outcome?.usage));
-        if (outcome?.stopReason === "end_turn" && !dropped(outcome)) background ??= await settleBackground();
-        return outcome;
+        let sent = post(message);
+        onListening?.(say);
+        for (;;) {
+          const outcome = await Promise.race([sent.outcome, client.failure, gaveUp]);
+          await wordsSent;
+          usage = addUsage(usage, toUsage(outcome?.usage));
+          if (sent === newest && outcome?.stopReason === "end_turn" && !dropped(outcome)) background ??= await settleBackground();
+          if (sent === newest || stopWaiting) return outcome;
+          sent = newest; // agy was told something more, and answers that.
+        }
       };
 
       if (replaying) {
@@ -601,22 +641,17 @@ export const agyBackend = {
 
       let result = await send(prompt);
       // Whatever came in around a prompt that was dropped is history, not an answer.
-      const promptDropped = dropped(result);
+      const promptDropped = dropped(result) && usage === null;
       for (
         let nudges = 0;
-        nudges < MAX_NUDGES + 1 && (userWords.length || unanswered.length) && !cancelled && !background && result?.stopReason === "end_turn";
+        nudges < MAX_NUDGES && unanswered.length && !cancelled && !background && result?.stopReason === "end_turn";
         nudges += 1
       ) {
         messageBroken = true;
-        if (userWords.length) {
-          onEvent({ type: "note", text: "passing the user's words on to agy" });
-          unanswered.length = 0;
-          result = await send(relayWords(userWords.splice(0)));
-        } else {
-          onEvent({ type: "note", text: "agy stopped at a declined request without answering; asking it to finish without" });
-          result = await send(nudgeAfterDeclines(unanswered.splice(0)));
-        }
+        onEvent({ type: "note", text: "agy stopped at a declined request without answering; asking it to finish without" });
+        result = await send(nudgeAfterDeclines(unanswered.splice(0)));
       }
+      closed = true;
 
       const stop = result?.stopReason;
       const answer = promptDropped ? "" : text.trim();

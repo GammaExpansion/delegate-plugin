@@ -26,6 +26,16 @@ A new Codex conversation is put into the Codex project its folder belongs to: th
 
 Every report prints the backend's own id for the conversation, as `session: <id>` under the headline. That id outlives the Claude session: in a later one, start a new delegate with `--resume <id>` on the first line and it continues that conversation; follow-ups then go by SendMessage as usual. Keep the id if a conversation is meant to last, for example a reviewer that should remember earlier rounds. A session named this way must be there: if the backend cannot load it, the turn fails with the backend's own message and no new session is started. One subagent is one conversation, so a different `--resume` sent to a subagent that already has one is refused. With `--resume` and no `--model`, the backend picks the model.
 
+### Talking to a delegate while it works
+
+A message sent to a delegate that is still working goes into the turn it is running. Tell Claude "tell Codex to leave the tests alone", and Claude sends it on with SendMessage; the delegate finishes the step it is on and goes on from what you said. The next row's title shows that it has been told:
+
+```text
+Codex (gpt-6.2-astra) · 41s · passed a message on to Codex: leave the tests alone
+```
+
+One report answers it all. Options on the message's first line have no effect, since they are read when a turn starts; the report says so.
+
 ## When a turn is cut off
 
 A turn ends early when its subagent is stopped, when the plugin is reloaded or updated, and when Claude Code is closed or restarted. No report comes back, or the subagent says that its report was lost. The work the delegate did is not lost: the backend's session holds it, and the turn is on record. To take it up again:

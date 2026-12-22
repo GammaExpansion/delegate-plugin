@@ -51,6 +51,7 @@ type BridgeEvent =
   | { type: 'ready'; controlDir: string; token: string; jobId: string | null; jobDir?: string | null }
   | { type: 'event'; event: BackendEvent }
   | { type: 'approval'; id: number; request: ApprovalRequest }
+  | { type: 'told'; id: number }
   | { type: 'result'; result: RunResult; report: string }
   | { type: 'error'; message: string }
 
@@ -62,6 +63,8 @@ export type TurnControl = {
   jobDir: string | null
   /** Says that the turn is still being followed, which keeps its lease. */
   follow: () => Promise<void>
+  /** Says something more to the agent while it works. Messages count from 1; onTold says which arrived. */
+  tell: (id: number, text: string) => Promise<void>
   /** Stops the turn: the bridge interrupts the backend, records how far it got, and ends. */
   cancel: () => Promise<void>
 }
@@ -73,6 +76,8 @@ export type TurnHooks = {
   onSession: (sessionId: string, model: string | null, effort: string | null) => Promise<void>
   /** What the delegate did last, in one line. */
   onActivity: (line: string) => void
+  /** The agent has been told message `id`. */
+  onTold: (id: number) => void
   /** Resolves to the answer for the agent. */
   onApproval: (request: ApprovalRequest) => Promise<ApprovalAnswer>
 }
@@ -142,10 +147,16 @@ export async function runTurn($: EngineInterface, request: TurnRequest, hooks: T
         const sign = event.token
         controlDir = dir
         token = sign
-        const write = async (name: string) => {
-          if (!ended) await $.fs.write(`${dir}/${name}`, JSON.stringify({ token: sign, at: Date.now() })).catch(() => {})
+        const write = async (name: string, more: { text?: string } = {}) => {
+          if (!ended) await $.fs.write(`${dir}/${name}`, JSON.stringify({ token: sign, at: Date.now(), ...more })).catch(() => {})
         }
-        hooks.onReady({ jobId: event.jobId, jobDir: event.jobDir ?? null, follow: () => write('alive'), cancel: () => write('cancel') })
+        hooks.onReady({
+          jobId: event.jobId,
+          jobDir: event.jobDir ?? null,
+          follow: () => write('alive'),
+          tell: (id, text) => write(`message-${id}.json`, { text }),
+          cancel: () => write('cancel'),
+        })
         return
       }
       case 'event': {
@@ -160,6 +171,9 @@ export async function runTurn($: EngineInterface, request: TurnRequest, hooks: T
       }
       case 'approval':
         void answer(event.id, event.request).catch(() => {})
+        return
+      case 'told':
+        hooks.onTold(event.id)
         return
       case 'result':
         outcome.report = event.report

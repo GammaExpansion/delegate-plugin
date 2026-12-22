@@ -57,10 +57,13 @@ type Run = {
   rows: Map<string, 'run' | 'held'>
   /** Whether rows still run their command; false once one could not, for the rest of the turn. */
   runsRows: boolean
-  /** The message that started the turn, to tell a later one from it. */
-  promptUuid: string | null
-  /** Messages that reached the subagent while the turn ran, which the backend never saw. */
-  missed: Map<string, string>
+  /**
+   * What was said to the subagent while the turn ran: as it came, what of it goes to the
+   * backend, whether the backend has been told, and what the report should say if it has.
+   */
+  messages: { said: string; text: string; told: boolean; note: string | null }[]
+  /** Messages that could not be passed on at all, as the report says it. */
+  refused: string[]
   stopped: boolean
   /** Whether the report goes back through the hand-back tool (auto mode), once that is known. */
   viaTool: boolean | null
@@ -306,9 +309,7 @@ async function runDelegate(
   run: Run,
 ): Promise<string | null> {
   const spawn = run.spawn
-  const said = await latestMessage($, agentId)
-  run.promptUuid = said.uuid
-  const leading = takeOptions(said.text)
+  const leading = takeOptions(await latestMessage($, agentId))
   if ('error' in leading) return failed(backend, leading.error)
   if (leading.task === '') return failed(backend, 'the prompt holds no task.')
   const before = await loadConversation($, agentId)
@@ -377,6 +378,11 @@ async function runDelegate(
       onReady: control => {
         run.control = control
         if (run.stopped) void control.cancel()
+        run.messages.forEach((message, at) => void control.tell(at + 1, message.text))
+      },
+      onTold: id => {
+        const message = run.messages[id - 1]
+        if (message !== undefined) message.told = true
       },
       onSession: async (sessionId, usedModel, usedEffort) => {
         run.label = labelOf(backend, usedModel ?? model, usedEffort)
@@ -400,9 +406,6 @@ async function runDelegate(
     return null
   }
   show(outcome.status ?? 'failed', outcome.error === null ? (outcome.status ?? 'done') : oneLine(outcome.error, 100))
-  for (const text of run.missed.values()) {
-    notes.push(`a message sent to this delegate while it worked was not passed on to it. Send it again to go on: "${oneLine(text, 200)}"`)
-  }
   return withNotes(outcome.report ?? failed(backend, outcome.error ?? 'unknown'), notes)
 }
 
@@ -435,8 +438,8 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     offset: 0,
     rows: new Map(),
     runsRows: true,
-    promptUuid: null,
-    missed: new Map(),
+    messages: [],
+    refused: [],
     stopped: false,
     viaTool: null,
     reportRow: null,
@@ -467,15 +470,30 @@ async function settleSoon($: EngineInterface, run: Run, ms: number): Promise<voi
   for (let waited = 0; run.settled === null && waited < ms; waited += 500) await Promise.race([run.done, nap($, 500)])
 }
 
-/** A message that reached the subagent after the turn began is kept, to say that it was not passed on. */
-async function noteMissed($: EngineInterface, agentId: string, run: Run): Promise<void> {
-  const read = await $.session.messages({ agentId, last: 4 })
-  if ('deny' in read) return
-  for (const message of read) {
-    if (message.role !== 'user' || message.text.trim() === '' || message.toolResults?.length) continue
-    if (message.uuid === undefined || message.uuid === run.promptUuid) continue
-    run.missed.set(message.uuid, message.text)
+/** Passes on what is said to the subagent while its turn runs: the backend goes on with it. */
+function passOn(run: Run, said: string): void {
+  const leading = takeOptions(said)
+  if ('error' in leading) {
+    run.refused.push(`a message sent to this delegate while it worked was not passed on to it: ${leading.error}`)
+    return
   }
+  const { task, ...options } = leading
+  const given = Object.entries(options).flatMap(([name, value]) => (value === null ? [] : [`--${name}`]))
+  const note = given.length === 0 ? null : `a message sent to this delegate while it worked carried ${given.join(' and ')}, which had no effect: options are read when a turn starts.`
+  if (task === '') {
+    if (note !== null) run.refused.push(note)
+    return
+  }
+  const id = run.messages.push({ said, text: task, told: false, note })
+  void run.control?.tell(id, task)
+}
+
+/** What the report says about messages sent during the turn: only what did not go as meant. */
+function messageNotes(run: Run): string[] {
+  const notes = run.messages.map(({ said, told, note }) =>
+    told ? note : `a message sent to this delegate came too late for this turn and was not passed on. Send it again to go on: "${oneLine(said, 200)}"`,
+  )
+  return [...run.refused, ...notes.filter(note => note !== null)]
 }
 
 /**
@@ -527,6 +545,11 @@ function waitCommand($: EngineInterface, run: Run): string | undefined {
 function printed(result: unknown): string | null {
   const stdout = typeof result === 'object' && result !== null ? (result as { stdout?: unknown }).stdout : undefined
   return typeof stdout === 'string' ? stdout : null
+}
+
+/** Whether a row's command was left running in the background, from the Bash tool's result. */
+function isMovedToBackground(result: unknown): boolean {
+  return typeof result === 'object' && result !== null && typeof (result as { backgroundTaskId?: unknown }).backgroundTaskId === 'string'
 }
 
 type StepNext = ((e: TurnStepInput) => AsyncGenerator<TurnStepChunk, TurnStepResult>) & { readonly signal: AbortSignal }
@@ -594,8 +617,6 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     // A turn that fails before it starts (a bad option, a session that is gone) is over at
     // once; one that starts has its bridge up within a moment, and its first row can run.
     for (let waited = 0; run.settled === null && run.control === null && waited < 2000; waited += 100) await $.clock.sleep(100)
-  } else {
-    await noteMissed($, agentId, run).catch(() => {})
   }
 
   if (run.settled === null) {
@@ -617,7 +638,9 @@ async function* delegateStep($: EngineInterface, e: TurnStepInput, agentId: stri
     if ('error' in run.settled) throw run.settled.error
     return yield* endTurn(e)
   }
-  const text = run.settled.text
+  // The step that first sees the turn's end adds what there is to say about its messages.
+  const text = run.reportRow === null ? withNotes(run.settled.text, messageNotes(run)) : run.settled.text
+  run.settled = { text }
   run.viaTool ??= handsBack(agentId, run.spawn)
   if (!run.viaTool) {
     runs.delete(agentId)
@@ -736,6 +759,15 @@ export const register: Register = on => {
     return offered
   }).catch(($, e, next) => next(e))
 
+  // What is said to a delegate while its turn runs goes on to the backend. The message that
+  // starts a turn does not come this way: the turn reads that one itself.
+  on('session.receive', async ($, e, next) => {
+    const received = await next(e)
+    const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
+    if (run !== undefined && e.origin.kind !== 'task-notification' && received.text !== undefined) passOn(run, received.text)
+    return received
+  }).catch(($, e, next) => next(e))
+
   on('turn.step', async function* ($, e, next) {
     if (e.agentId === undefined) return yield* next(e)
     const backend = await delegateOf($, e.agentId)
@@ -782,6 +814,9 @@ export const register: Register = on => {
           if (mark[1] !== 'running') await settleSoon($, run, 5000)
           return ran
         }
+        // Claude Code moved the row to the background, to let a message for the delegate in:
+        // it has been passed on (session.receive, below), and the next row goes on from here.
+        if ('result' in ran && isMovedToBackground(ran.result)) return ran
         // Refused, or it did not run as meant (plan mode, no node in that shell): the
         // rows of this turn are answered here from now on.
         run.runsRows = false

@@ -82,18 +82,16 @@ export async function handBackFailed($: EngineInterface, agentId: string, id: st
   return false
 }
 
-export type Said = { text: string; uuid: string | null }
-
 /** The newest thing said to the delegate: the task, or a follow-up sent with SendMessage. */
-export async function latestMessage($: EngineInterface, agentId: string): Promise<Said> {
+export async function latestMessage($: EngineInterface, agentId: string): Promise<string> {
   const read = await $.session.messages({ agentId, last: 6 })
-  if ('deny' in read) return { text: '', uuid: null }
+  if ('deny' in read) return ''
   for (let i = read.length - 1; i >= 0; i--) {
     const message = read[i]
     // A row's result is a user message too, and is no word to the delegate.
     if (message !== undefined && message.role === 'user' && message.text.trim() !== '' && !message.toolResults?.length) {
-      return { text: message.text, uuid: message.uuid ?? null }
+      return message.text
     }
   }
-  return { text: '', uuid: null }
+  return ''
 }

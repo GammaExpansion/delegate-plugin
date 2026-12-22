@@ -44,7 +44,7 @@ export function backendOfType(type: string | undefined): Backend | undefined {
 
 const SHARED = (who: string, idHint: string) =>
   [
-    `One instance is one conversation with ${who}: continue it with SendMessage to follow up or to answer a question it asked, and start several to run several side by side.`,
+    `One instance is one conversation with ${who}: continue it with SendMessage to follow up or to answer a question it asked, and start several to run several side by side. A message sent while it works reaches ${who} at once, to correct it or add to the task.`,
     `${who} sees only the prompt, never this conversation: give it the goal, the paths, what is already known, what must not change, and what to return.`,
     `To pick a model, put --model <id> on the prompt's first line (${idHint}); the delegate models tool lists the ids. Left out, ${who} uses its own default, and a continued conversation keeps the model it had.`,
     `Every report has a "session:" line, the id of the conversation on ${who}'s side. To go on with a conversation from an earlier Claude session, start a new instance with --resume <that id> on the first line; write it only when the user or the project's notes give the id. A first line with an option the plugin does not know is refused.`,
@@ -54,6 +54,7 @@ const SHARED = (who: string, idHint: string) =>
 
 const RELAY_PROMPT = [
   'This agent type is run by the delegate plugin. The plugin does the work with another vendor\'s agent and answers almost every turn of this conversation itself.',
+  'Messages in the conversation were meant for that agent, which has been told: do nothing about them.',
   'The Bash calls earlier in the conversation are rows the plugin wrote to show progress: they ran nothing, and they are not yours to continue.',
   'You are called for one thing: to hand the finished report back.',
   'The result of the last Bash call is that report. Its first line begins with "[delegate]".',

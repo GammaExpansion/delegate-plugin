@@ -49,7 +49,7 @@ Where you are asked, the question shows the backend's own answers, declining one
 
 The backend waits for your answer. Codex's "don't ask again in this session" lasts as long as its process, which is the one task it was started for. agy offers only allow and deny. Codex can also ask for more permissions for the rest of the turn (paths it may write, network access); the question lists them, and "yes" grants them for that turn. A request too long to show in full (over 2,000 characters) can only be declined.
 
-The question also takes text of your own. That declines the request, and your words go to the delegate: to Codex at once, into the running turn, and to agy right after its turn. The report notes what you wrote.
+The question also takes text of your own. That declines the request, and your words go to the delegate: at once, into the running turn. The report notes what you wrote.
 
 ## Asking for more or less
 

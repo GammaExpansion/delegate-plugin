@@ -342,7 +342,7 @@ export const codexBackend = {
    * @param {import("./index.mjs").RunOptions} options
    * @returns {Promise<import("./index.mjs").RunResult>}
    */
-  async run({ cwd, prompt, permission, sandbox, model, effort, resumeSessionId, signal, traceFile, onEvent, onApproval }) {
+  async run({ cwd, prompt, permission, sandbox, model, effort, resumeSessionId, signal, traceFile, onEvent, onApproval, onListening }) {
     const { settings: policy } = settingsFor({ permission, sandbox });
     const client = new StdioRpcClient({ command: "codex", args: ["app-server"], cwd, traceFile }).start();
     const actions = [];
@@ -484,7 +484,10 @@ export const codexBackend = {
       const words = wordsOf(answer);
       // Words in place of an answer decline the step, and reach Codex as a message.
       const choice = words ? request.choices.find((option) => option.id === "decline") ?? pickChoice(request.choices, null) : pickChoice(request.choices, answer);
-      if (words) setTimeout(() => steer(relayWords(request, words)), 0); // after the decision has gone out
+      if (words) {
+        onEvent({ type: "note", text: "passing the user's words on to Codex" });
+        setTimeout(() => void say(relayWords(request, words)), 0); // after the decision has gone out
+      }
       if (method === "item/commandExecution/requestApproval" || method === "item/fileChange/requestApproval") {
         // Codex reports the step itself, as declined when it was (see item/completed
         // above), and carries on with the turn, or stops it after "cancel".
@@ -508,15 +511,25 @@ export const codexBackend = {
       return { decision: choice.id };
     };
 
-    // The user's words go into the running turn (turn/steer). If the turn has ended by
-    // then, they open the next one, which this run waits for as well.
+    // Something said to Codex while it works goes into the running turn (turn/steer). If
+    // the turn has ended by then, it opens the next one, which this run waits for as well.
+    // Resolves to whether Codex was told.
+    const steering = new Set();
     const followUps = [];
-    const steer = (text) => {
-      if (cancelled) return;
-      onEvent({ type: "note", text: "passing the user's words on to Codex" });
-      client
+    let closed = false;
+    const say = async (text) => {
+      if (cancelled || closed) return false;
+      const steer = client
         .request("turn/steer", { threadId, expectedTurnId: turnId, input: [{ type: "text", text, text_elements: [] }] })
-        .catch(() => followUps.push(text));
+        .then(() => true, () => false);
+      steering.add(steer);
+      const taken = await steer;
+      steering.delete(steer);
+      if (!taken) return new Promise((told) => followUps.push({ text, told }));
+      // Codex goes on from here, even where it had already given a final answer.
+      finalAnswerSeen = false;
+      clearTimeout(inferTimer);
+      return true;
     };
 
     const interrupt = () => {
@@ -577,6 +590,7 @@ export const codexBackend = {
         });
         turnId = started?.turn?.id;
         if (cancelled) interrupt(); // Abort arrived before the turn id was known.
+        onListening?.(say);
 
         return new Promise((resolve, reject) => {
           const settle = () => {
@@ -594,10 +608,16 @@ export const codexBackend = {
       };
 
       let turn = await runTurn(prompt);
-      // Words that came too late to steer the turn they were about.
-      for (let more = 0; more < 3 && followUps.length && !cancelled && turn.status === "completed"; more += 1) {
-        turn = await runTurn(followUps.splice(0).join("\n\n"));
+      for (;;) {
+        await Promise.all(steering);
+        if (!followUps.length || cancelled || turn.status !== "completed") break;
+        // What came too late to steer the turn that has just ended.
+        const late = followUps.splice(0);
+        for (const { told } of late) told(true);
+        turn = await runTurn(late.map(({ text }) => text).join("\n\n"));
       }
+      closed = true;
+      for (const { told } of followUps) told(false);
 
       let status = "failed";
       if (cancelled || turn.status === "interrupted") status = "cancelled";

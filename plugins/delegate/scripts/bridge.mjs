@@ -25,8 +25,9 @@
 //
 // `run` and the module talk through a control directory the bridge makes for the turn and
 // names in its first event. Since stdin is closed, that is the way back: the module writes
-// `answer-<id>.json` there to answer a request for approval, and `cancel` to stop the
-// turn. The bridge looks for them a few times a second.
+// `answer-<id>.json` there to answer a request for approval, `message-<n>.json` (n counts
+// from 1) to say something more to the agent while it works, and `cancel` to stop the turn.
+// The bridge looks for them a few times a second.
 //
 // The directory is in the system temp directory, which a backend's sandbox can write to,
 // so a delegate could write an answer of its own there. Every file the bridge reads must
@@ -40,6 +41,8 @@
 //                                            holding { "token", "choice": "<id of one of request.choices>" },
 //                                            or { "token", "text": "..." }: the user's own words,
 //                                            which decline the request and are passed on
+//   { type: "told", id }                     the agent has been told what message-<id>.json held,
+//                                            { "token", "text": "..." }
 //   { type: "result", result, report }       the RunResult, and the report for Claude
 // and `cancel` holds { "token" }.
 //
@@ -135,6 +138,15 @@ async function cmdRun() {
     }
   };
 
+  // What is said to the agent while it works, once it listens.
+  let say = null;
+  let nextMessage = 1;
+  const passOn = async (id, text) => {
+    if (!(await say(text))) return;
+    onEvent({ type: "note", text: `passed a message on to ${backend.label}: ${oneLine(text, 200)}` });
+    emit({ type: "told", id });
+  };
+
   const poll = setInterval(() => {
     const now = Date.now();
     if (now - lastTick > 10_000) leaseFrom = now;
@@ -152,6 +164,11 @@ async function cmdRun() {
       else if (typeof signed.text === "string" && signed.text.trim()) answer = { text: signed.text };
       pending.delete(id);
       resolve(answer);
+    }
+    while (say && !controller.signal.aborted) {
+      const signed = readSigned(`message-${nextMessage}.json`);
+      if (typeof signed?.text !== "string") break;
+      void passOn(nextMessage++, signed.text);
     }
   }, POLL_MS);
 
@@ -266,7 +283,8 @@ async function cmdRun() {
       signal: controller.signal,
       traceFile,
       onEvent,
-      onApproval
+      onApproval,
+      onListening: (speak) => (say = speak)
     });
   } catch (error) {
     result = {

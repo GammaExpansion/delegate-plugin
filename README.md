@@ -10,7 +10,7 @@ Or hand them the same problem and see where they disagree.
 
 The other agent does the reading, testing, and debugging through its own account. Claude writes the brief and reads the report.
 
-Every delegate is a native subagent: watch it work, run several in parallel, give each its own worktree, follow up, or [pick the conversation up tomorrow](#pick-a-conversation-up-tomorrow). No new API keys: each agent uses the CLI login or provider you already set up.
+Every delegate is a native subagent: watch it work, [change its mind halfway](#change-its-mind-while-it-works), run several in parallel, give each its own worktree, or [pick the conversation up tomorrow](#pick-a-conversation-up-tomorrow). No new API keys: each agent uses the CLI login or provider you already set up.
 
 ```text
 /plugin marketplace add GammaExpansion/delegate-plugin
@@ -112,6 +112,16 @@ Running low on Claude usage? Send the time-consuming part away and keep working.
 /delegate:run codex find out why tests/session.test.ts fails intermittently
 ```
 
+### Change its mind while it works
+
+Spotted it heading the wrong way? No need to stop it and start over. Say so:
+
+```text
+Tell Codex to leave the tests alone and only fix src/session.ts
+```
+
+Claude passes that on to a delegate working in the background within seconds. Or open the subagent and type to it yourself. The delegate finishes the step it is on, goes on from what you said, and answers it all in one report.
+
 ### Try another implementation in a worktree
 
 Already love subagents? These have the same controls: background, worktrees, follow-ups, stop.
@@ -153,6 +163,8 @@ Claude starts a delegate with its own Agent tool and continues it with SendMessa
   Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
 ```
 
+A row in which a step failed is shown as failed, like a failed command of Claude's own.
+
 **A report that names its source.** The model, the outcome, the time, the permission it ran with, and the conversation's id, then the delegate's answer as it gave it. This one closed the review of this README:
 
 ```text
@@ -165,9 +177,7 @@ Keep **native** in the H1. It earns its place as both a differentiator and a sea
 …
 ```
 
-**Steering while it works.** Changed your mind? Say so to Claude, or open the subagent and type to it. Your words reach the delegate in the middle of its turn. It adjusts and carries on.
-
-**Steering from the question.** When a delegate asks for permission, the question opens in Claude Code with the agent's own answers. Type instead of picking one, and your words go to the delegate.
+**Steering at any point.** What you say to a working delegate goes into the turn it is running. When it asks for permission, the question opens in Claude Code with the agent's own answers; type instead of picking one, and your words go to the delegate too.
 
 **Turns on record.** The last 50 turns of each repository are kept. `/delegate:status` lists them, `/delegate:result` prints one in full, and you can simply ask: "how far is the Codex review?"
 
@@ -195,6 +205,7 @@ Codex and Antigravity are the first two. A backend is one file in `plugins/deleg
 - Mods are an early-access part of Claude Code, and their API may change between releases. Tested on Linux with Claude Code 2.1.354, codex-cli 0.171.0 and agy 1.5.15; Windows and `claude -p` were not tested with this version.
 - A delegate sees the brief Claude writes, not your conversation.
 - In auto mode each turn makes one call of the agent type's model (Sonnet) to report that it has finished. In other modes no model is called.
+- Also in auto mode, Claude Code's review of a subagent's report covers a short notice, not the text of a delegate's report over 1,000 characters. Treat the report as another model's work.
 - The subagent's panel names that model (Sonnet), not the agent's own. The progress line and the report's headline name the real one.
 - Antigravity asks before every command below `auto`, and in plan or don't-ask mode it runs none. For a review, have Claude put the diff in the brief.
 - Codex has no network in its sandbox, and below `full-access` it cannot commit inside a worktree. A worktree isolates files; it does not widen permissions.

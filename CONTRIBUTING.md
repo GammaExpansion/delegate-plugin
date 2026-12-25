@@ -39,4 +39,4 @@ Two parts of `run` make a delegate one that can be watched and talked to:
 
 The types of all of these are in `scripts/lib/backends/index.mjs`.
 
-Then add it to `hooks/agents.ts` (its agent type), `hooks/permissions.ts` (its options per mode) and `hooks/register.tsx` where the backends are named.
+Then add it to `hooks/agents.ts` (its agent type), `hooks/permissions.ts` (its options per mode), `hooks/register.tsx` where the backends are named, and the texts that name them to Claude: `commands/run.md`, `commands/models.md` and `skills/delegating-tasks/SKILL.md`.

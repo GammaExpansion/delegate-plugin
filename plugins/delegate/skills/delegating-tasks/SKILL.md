@@ -17,6 +17,8 @@ Start a delegate with the Agent tool like any subagent: in the background if the
 
 The delegate sees only the prompt, never this conversation. Give it the goal, the paths, what is known, what must not change, and what to return. Replace "that bug" with the concrete paths and error text.
 
+For Antigravity to review changes, put the diff itself in the prompt, or the paths of the files to read. Below its `auto` it runs no command without asking, `git diff` included, and where nobody is asked it runs none.
+
 Options go on the prompt's first line, before the task, and only these:
 
 | Option | Use |

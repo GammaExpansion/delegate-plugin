@@ -30,6 +30,13 @@ Add a file in `scripts/lib/backends/` and register it in `index.mjs`. It needs:
 - `settingsFor({ permission, sandbox })`, which checks a choice and returns its settings, and throws on an option the backend lacks.
 - `check()` (may be async): installed, version, and login state.
 - `listModels({ cwd })`: `{ models, defaultModel, defaultEffort, note }`.
-- `run({ cwd, prompt, permission, sandbox, model, effort, resumeSessionId, signal, traceFile, onEvent, onApproval })`, which runs one turn and returns `{ status, sessionId, model, text, actions, usage, error, notes? }`. When the agent asks for approval, call `onApproval` with the request and the answers to offer (`choices`, declining ones first, at most four); it resolves to a choice's id, or to `{ text }` (decline, and pass the words on), or to null (decline). When `signal` aborts, interrupt the turn and return within the grace period in `lib/abort.mjs`.
+- `run({ cwd, prompt, permission, sandbox, model, effort, resumeSessionId, signal, traceFile, onEvent, onApproval, onListening })`, which runs one turn and returns `{ status, sessionId, permission?, model, text, ending?, actions, usage, error, notes? }`. When the agent asks for approval, call `onApproval` with the request and the answers to offer (`choices`, declining ones first, at most four); it resolves to a choice's id, or to `{ text }` (decline, and pass the words on), or to null (decline). When `signal` aborts, interrupt the turn and return within the grace period in `lib/abort.mjs`.
+
+Two parts of `run` make a delegate one that can be watched and talked to:
+
+- Report what the agent says on the way as `onEvent({ type: "message", text })`, whole and without its final answer: it is shown in the subagent as text. `ending` is what it said last, where no such event has given it.
+- Once the agent is at work, call `onListening(say)`. `say(text)` passes a message on into the running turn, or opens another where that one has just ended, and resolves to whether the agent was told.
+
+The types of all of these are in `scripts/lib/backends/index.mjs`.
 
 Then add it to `hooks/agents.ts` (its agent type), `hooks/permissions.ts` (its options per mode) and `hooks/register.tsx` where the backends are named.

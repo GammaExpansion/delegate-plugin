@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="613" viewBox="0 0 800 613" role="img" aria-labelledby="t d">
-<title id="t">Codex and Gemini reviewing the same file as subagents in Claude Code</title>
-<desc id="d">Claude Code terminal. The user asks for Codex and Gemini to each review src/auth.ts for race conditions in the background, then says: Tell Codex to check signOut() too. Both agents finish, Codex in 34 seconds and Gemini in 1 minute 51 seconds. Claude compares their findings in a table: both confirm that a refresh in flight restores the token after signOut(), and they differ on two others.</desc>
+<title id="t">Codex and Antigravity reviewing the same file as subagents in Claude Code</title>
+<desc id="d">Claude Code terminal. The user asks for Codex and Antigravity to each review src/auth.ts for race conditions in the background, then says: Tell Codex to check signOut() too. Both agents finish, Codex in 34 seconds and Antigravity in 1 minute 51 seconds. Claude compares their findings in a table: both confirm that a refresh in flight restores the token after signOut(), and they differ on two others.</desc>
 <rect x="0.5" y="0.5" width="799" height="612" rx="10" fill="#0d1117" stroke="#30363d"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
 <rect x="16" y="26" width="768" height="54" rx="6" fill="#1f2630"/>
 <rect x="16" y="26" width="3" height="54" rx="1.5" fill="#d2a8ff"/>
 <text x="32" y="47" xml:space="preserve"><tspan fill="#d2a8ff" font-weight="600">❯</tspan></text>
-<text x="52" y="47" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">Have Codex and Gemini each review src/auth.ts for race conditions,</tspan></text>
+<text x="52" y="47" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">Have Codex and Antigravity each review src/auth.ts for race conditions,</tspan></text>
 <text x="52" y="68" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">in the background. Compare what they find.</tspan></text>
 <text x="32" y="109" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
 <text x="52" y="109" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">2</tspan><tspan fill="#e6edf3"> background agents launched</tspan></text>
 <text x="52" y="130" xml:space="preserve"><tspan fill="#8b949e">├ delegate:codex </tspan><tspan fill="#79c0ff">(Codex: review auth.ts for races)</tspan></text>
-<text x="52" y="151" xml:space="preserve"><tspan fill="#8b949e">└ delegate:agy   </tspan><tspan fill="#ffa657">(Gemini: review auth.ts for races)</tspan></text>
+<text x="52" y="151" xml:space="preserve"><tspan fill="#8b949e">└ delegate:agy   </tspan><tspan fill="#ffa657">(Antigravity: review auth.ts for races)</tspan></text>
 <rect x="16" y="171" width="768" height="33" rx="6" fill="#1f2630"/>
 <rect x="16" y="171" width="3" height="33" rx="1.5" fill="#d2a8ff"/>
 <text x="32" y="192" xml:space="preserve"><tspan fill="#d2a8ff" font-weight="600">❯</tspan></text>
@@ -22,9 +22,9 @@
 <text x="32" y="283" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
 <text x="52" y="283" xml:space="preserve"><tspan fill="#e6edf3">Agent &quot;</tspan><tspan fill="#79c0ff">Codex: review auth.ts for races</tspan><tspan fill="#e6edf3">&quot; finished </tspan><tspan fill="#8b949e">· 34s</tspan></text>
 <text x="32" y="304" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
-<text x="52" y="304" xml:space="preserve"><tspan fill="#e6edf3">Agent &quot;</tspan><tspan fill="#ffa657">Gemini: review auth.ts for races</tspan><tspan fill="#e6edf3">&quot; finished </tspan><tspan fill="#8b949e">· 1m 51s</tspan></text>
+<text x="52" y="304" xml:space="preserve"><tspan fill="#e6edf3">Agent &quot;</tspan><tspan fill="#ffa657">Antigravity: review auth.ts for races</tspan><tspan fill="#e6edf3">&quot; finished </tspan><tspan fill="#8b949e">· 1m 51s</tspan></text>
 <text x="392" y="337" xml:space="preserve"><tspan fill="#79c0ff" font-weight="600">Codex</tspan></text>
-<text x="564" y="337" xml:space="preserve"><tspan fill="#ffa657" font-weight="600">Gemini</tspan></text>
+<text x="564" y="337" xml:space="preserve"><tspan fill="#ffa657" font-weight="600">Antigravity</tspan></text>
 <line x1="52" y1="346" x2="768" y2="346" stroke="#30363d"/>
 <text x="52" y="367" xml:space="preserve"><tspan fill="#e6edf3">A refresh still in flight restores</tspan></text>
 <text x="52" y="386" xml:space="preserve"><tspan fill="#e6edf3">the token after signOut()</tspan></text>

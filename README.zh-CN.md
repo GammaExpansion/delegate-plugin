@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.zh-CN.svg">
-    <img src="docs/media/hero-light.zh-CN.svg" width="800" alt="delegate — 把其他编程 agent 当成 Claude Code 原生 subagent 用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，Codex 写代码，Antigravity 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
+    <img src="docs/media/hero-light.zh-CN.svg" width="800" alt="delegate — 把其他编程 agent 当成 Claude Code 原生子代理来用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，Codex 写代码，Antigravity 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
   </picture>
 </p>
 <p align="center">
@@ -9,13 +9,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Gemini 作为 Claude Code 的 subagent，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">
+  <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Gemini 作为 Claude Code 的子代理，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">
 </p>
 <p align="center"><sub>来自真实运行记录（有删减），对话译自英文。</sub></p>
 
 Claude 写好任务说明，等 agent 做完再看报告。读代码、跑测试、调试，走的都是 agent 自己的账号，中间不经过 Claude 模型。
 
-delegate 启动的都是原生 subagent。你可以随时看进度、[中途改要求](#中途改要求)，也可以同时跑好几个，给它们各开一个 worktree。今天没聊完，[明天接着聊](#明天接着聊)。每个 agent 用的还是你在 CLI 里登录的账号或配好的模型服务商，不用另配 API key。
+delegate 启动的都是原生子代理。你可以随时看进度、[中途改要求](#中途改要求)，也可以同时跑好几个，给它们各开一个 worktree。今天没聊完，[明天接着聊](#明天接着聊)。每个 agent 用的还是你在 CLI 里登录的账号或配好的模型服务商，不用另配 API key。
 
 ```text
 /plugin marketplace add GammaExpansion/delegate-plugin
@@ -29,7 +29,7 @@ delegate 启动的都是原生 subagent。你可以随时看进度、[中途改�
 
 ## 常见用法
 
-直接跟 Claude 说你想做什么，它会自己选 subagent。
+直接跟 Claude 说你想做什么，它会自己选子代理。
 
 ### 一份 diff，两家一起 review
 
@@ -48,7 +48,7 @@ delegate 启动的都是原生 subagent。你可以随时看进度、[中途改�
 让 Codex 把 signOut() 也查一下
 ```
 
-上图那次，Codex 开始 review 才 5 秒就收到了这句话。你也可以点开 subagent 直接给它发消息。不管怎么发，它都会在同一份报告里回答你前后问的问题。
+上图那次，Codex 开始 review 才 5 秒就收到了这句话。你也可以点开子代理直接给它发消息。不管怎么发，它都会在同一份报告里回答你前后问的问题。
 
 ### 把耗时的活丢出去
 
@@ -105,7 +105,7 @@ claude plugin install delegate@delegate-marketplace
 
 ## 跑起来是什么样
 
-- **实时进度。** 点开 subagent，就能看到 delegate 说了什么、正在做哪一步。
+- **实时进度。** 点开子代理，就能看到 delegate 说了什么、正在做哪一步。
 - **报告会标明来源。** 开头列出模型、耗时、运行权限和 session ID，下面就是 delegate 的原话。
 - **要你确认时，就在 Claude Code 里答复。** delegate 申请权限时，会列出它自己的选项给你选。你也可以打字让它换个做法。
 - **每一轮都有记录。** 用 `/delegate:status` 查有哪些记录，用 `/delegate:result` 看其中一轮答了什么、做了什么。直接问“Codex 那边 review 到哪儿了？”也行。
@@ -120,7 +120,7 @@ delegate 跟着当前对话的权限模式走。plan 模式下它改不了你的
 
 - 这版只在 Linux 上测过，没测 Windows，也没测 `claude -p`。delegate 是个 [mod](https://code.claude.com/docs/en/plugins/mods/overview.md)，代码直接跑在 Claude Code 里，用到的 API 还会随版本变化。
 - delegate 只能看到 Claude 写给它的任务说明，看不到你和 Claude 的对话。
-- subagent 面板上显示的是 Sonnet，但干活的是 agent 自己的模型，报告里会写明是哪个。只有在 auto 模式下，插件才会在每轮结束时调用一次 Sonnet 发条简短的通知。报告超过 1,000 个字符时，Claude Code 只审查这条通知，不审查报告正文。
+- 子代理面板上显示的是 Sonnet，但干活的是 agent 自己的模型，报告里会写明是哪个。只有在 auto 模式下，插件才会在每轮结束时调用一次 Sonnet 发条简短的通知。报告超过 1,000 个字符时，Claude Code 只审查这条通知，不审查报告正文。
 - 权限低于 `auto` 时，Antigravity 每执行一条命令都要先问你。在 plan 和 don't ask 模式下，它一条命令也不会执行。
 - Codex 在沙箱里不能联网。权限低于 `full-access` 时，它没法在 worktree 里提交。
 - Grok 如果在一轮里启动了服务器，会等它 10 分钟，然后把它停掉。

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh-CN" width="800" height="573" viewBox="0 0 800 573" role="img" aria-labelledby="t d">
-<title id="t">Codex 和 Gemini 作为 Claude Code 的 subagent，各自检查同一个文件</title>
-<desc id="d">Codex 和 Gemini 作为 Claude Code 的 subagent，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。</desc>
+<title id="t">Codex 和 Gemini 作为 Claude Code 的子代理，各自检查同一个文件</title>
+<desc id="d">Codex 和 Gemini 作为 Claude Code 的子代理，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。</desc>
 <rect x="0.5" y="0.5" width="799" height="572" rx="10" fill="#0d1117" stroke="#30363d"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'WenQuanYi Zen Hei', monospace" font-size="14">
 <rect x="16" y="26" width="768" height="54" rx="6" fill="#1f2630"/>

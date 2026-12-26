@@ -11,7 +11,7 @@
 //   steer       a command runs until a message comes, which it answers in the same turn
 //   plan        hands over a plan and ends its turn
 //   subagent    a subagent of its own runs a command, for which it asks, and says something
-//   error       the model cannot be called
+//   error       a command goes on, and then the model cannot be called
 //
 // With FAKE_GROK_SIGNED_OUT=1 nobody is signed in.
 import readline from "node:readline";
@@ -52,6 +52,10 @@ const command = (toolCallId, line, sessionId) => {
 };
 const commandEnds = (toolCallId, line, exit_code, output, sessionId) =>
   update({ sessionUpdate: "tool_call_update", toolCallId, kind: "execute", status: "completed", title: `Execute \`${line}\``, content: [{ type: "content", content: { type: "text", text: output } }], rawOutput: { type: "Bash", exit_code } }, sessionId);
+const toBackground = (toolCallId, line) => {
+  notify("_x.ai/task_backgrounded", { update: { sessionUpdate: "task_backgrounded", tool_call_id: toolCallId, task_id: toolCallId, command: line } });
+  update({ sessionUpdate: "tool_call_update", toolCallId, kind: "execute", status: "completed", title: `[bg] ${line} (1234)`, content: [], rawOutput: { type: "BackgroundTaskStarted", task_id: toolCallId } });
+};
 const askFor = (toolCallId, line) =>
   send({
     id: PERMISSION_ID,
@@ -93,8 +97,7 @@ async function playTurn() {
     case "server": {
       const line = scenario === "server" ? "npm run dev" : "npm test";
       command("t1", line);
-      notify("_x.ai/task_backgrounded", { update: { sessionUpdate: "task_backgrounded", tool_call_id: "t1", task_id: "t1", command: line } });
-      update({ sessionUpdate: "tool_call_update", toolCallId: "t1", kind: "execute", status: "completed", title: `[bg] ${line} (1234)`, content: [], rawOutput: { type: "BackgroundTaskStarted", task_id: "t1" } });
+      toBackground("t1", line);
       stepBegins();
       say(scenario === "server" ? "The server is up." : "Started the tests.");
       endTurn();
@@ -118,6 +121,8 @@ async function playTurn() {
       command("c1", "npm run child", "child");
       return askFor("c1", "npm run child");
     case "error": {
+      command("t1", "npm run dev");
+      toBackground("t1", "npm run dev");
       const error = { code: -32603, message: "Internal error", data: { message: "API error (status 400): no such model", http_status: 400 } };
       notice({ sessionUpdate: "turn_completed", prompt_id: "prompt-1", stop_reason: "error", error });
       runs(null);

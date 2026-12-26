@@ -385,6 +385,7 @@ export const grokBackend = {
       const options = params?.options ?? [];
       const known = tools.get(call.toolCallId);
       const entry = { ...known, kind: call.kind ?? known?.kind ?? "tool", title: known?.titled ? known.title : titleOf(call) };
+      tools.set(call.toolCallId, entry);
       const what = `${entry.kind} ${oneLine(entry.title, 160)}`;
       // What Grok says about the request: a protected file, or why its reviewer did not let it through.
       const reason = params?._meta?.autoReview?.explanation ?? params?._meta?.description ?? null;
@@ -401,7 +402,7 @@ export const grokBackend = {
         else if (typeof answer?.text === "string") words = answer.text.trim();
       }
       const allowed = Boolean(picked?.allow) && !signal?.aborted;
-      tools.set(call.toolCallId, { ...tools.get(call.toolCallId), ...entry, permission: allowed ? "allowed" : "denied" });
+      tools.set(call.toolCallId, { ...tools.get(call.toolCallId), permission: allowed ? "allowed" : "denied" });
       if (allowed) return { outcome: { outcome: "selected", optionId: picked.optionId } };
 
       onEvent({ type: "note", text: `declined (permission ${permissionName}, ${asked ? "the user said no" : "nobody to ask"}): ${what}` });
@@ -467,7 +468,8 @@ export const grokBackend = {
         actions: actionsList(),
         usage,
         error,
-        notes
+        // A turn that fails takes down what it left running, and says so.
+        notes: status === "failed" && background.size && !notes.length ? [`Stopped along with the turn: ${[...background.values()].join("; ")}`] : notes
       });
       if (signal?.aborted) return finish("cancelled");
 

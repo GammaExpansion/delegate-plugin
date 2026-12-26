@@ -171,10 +171,11 @@ test("a subagent of Grok's own asks like Grok does, and its words are not taken 
   assert.ok(events.some((event) => event.text === "subagent completed: the child's answer"));
 });
 
-test("a turn whose model cannot be called fails with the reason", async () => {
+test("a turn whose model cannot be called fails with the reason, and names the command it takes down", async () => {
   const { result } = await runScenario("error");
   assert.equal(result.status, "failed");
   assert.equal(result.error, "Internal error: API error (status 400): no such model");
+  assert.deepEqual(result.notes, ["Stopped along with the turn: npm run dev"]);
   assert.equal(result.sessionId, "grok-session");
 });
 

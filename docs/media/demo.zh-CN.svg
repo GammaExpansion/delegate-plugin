@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:lang="zh-CN" width="800" height="552" viewBox="0 0 800 552" role="img" aria-labelledby="t d">
+<title id="t">Codex 和 Gemini 作为 Claude Code 的 subagent 审查同一个文件</title>
+<desc id="d">Claude Code 终端。用户让 Codex 和 Gemini 在后台各自审查 src/auth.ts 的竞态问题，随后又说：让 Codex 也检查一下 signOut()。两个 agent 先后完成，Codex 用时 34 秒，Gemini 用时 1 分 51 秒。Claude 用表格对比它们的发现：两者都确认，还在途中的刷新请求会在 signOut() 之后把 token 写回来；另外两个问题上两者判断不同。</desc>
+<rect x="0.5" y="0.5" width="799" height="551" rx="10" fill="#0d1117" stroke="#30363d"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'WenQuanYi Zen Hei', monospace" font-size="14">
+<rect x="16" y="26" width="768" height="54" rx="6" fill="#1f2630"/>
+<rect x="16" y="26" width="3" height="54" rx="1.5" fill="#d2a8ff"/>
+<text x="32" y="47" xml:space="preserve"><tspan fill="#d2a8ff" font-weight="600">❯</tspan></text>
+<text x="52" y="47" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">让 Codex 和 Gemini 在后台各自审查 src/auth.ts 有没有竞态问题，</tspan></text>
+<text x="52" y="68" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">然后对比它们的发现。</tspan></text>
+<text x="32" y="109" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="109" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">2</tspan><tspan fill="#e6edf3"> background agents launched</tspan></text>
+<text x="52" y="130" xml:space="preserve"><tspan fill="#8b949e">├ delegate:codex </tspan><tspan fill="#79c0ff">(Codex: 审查 auth.ts 的竞态)</tspan></text>
+<text x="52" y="151" xml:space="preserve"><tspan fill="#8b949e">└ delegate:agy   </tspan><tspan fill="#ffa657">(Gemini: 审查 auth.ts 的竞态)</tspan></text>
+<rect x="16" y="171" width="768" height="33" rx="6" fill="#1f2630"/>
+<rect x="16" y="171" width="3" height="33" rx="1.5" fill="#d2a8ff"/>
+<text x="32" y="192" xml:space="preserve"><tspan fill="#d2a8ff" font-weight="600">❯</tspan></text>
+<text x="52" y="192" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">让 Codex 也检查一下 signOut()</tspan></text>
+<text x="32" y="233" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="233" xml:space="preserve"><tspan fill="#e6edf3">已转告 Codex：检查 signOut()，重点看它和 getToken() 之间的相互影响。</tspan></text>
+<text x="32" y="262" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="262" xml:space="preserve"><tspan fill="#e6edf3">Agent &quot;</tspan><tspan fill="#79c0ff">Codex: 审查 auth.ts 的竞态</tspan><tspan fill="#e6edf3">&quot; finished </tspan><tspan fill="#8b949e">· 34s</tspan></text>
+<text x="32" y="283" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="283" xml:space="preserve"><tspan fill="#e6edf3">Agent &quot;</tspan><tspan fill="#ffa657">Gemini: 审查 auth.ts 的竞态</tspan><tspan fill="#e6edf3">&quot; finished </tspan><tspan fill="#8b949e">· 1m 51s</tspan></text>
+<text x="392" y="316" xml:space="preserve"><tspan fill="#79c0ff" font-weight="600">Codex</tspan></text>
+<text x="564" y="316" xml:space="preserve"><tspan fill="#ffa657" font-weight="600">Gemini</tspan></text>
+<line x1="52" y1="325" x2="768" y2="325" stroke="#30363d"/>
+<text x="52" y="346" xml:space="preserve"><tspan fill="#e6edf3">还在途中的刷新请求，会在 signOut()</tspan></text>
+<text x="52" y="365" xml:space="preserve"><tspan fill="#e6edf3">之后把 token 写回来</tspan></text>
+<text x="392" y="346" xml:space="preserve"><tspan fill="#ff7b72">已确认，高</tspan></text>
+<text x="564" y="346" xml:space="preserve"><tspan fill="#ff7b72">已确认，高</tspan></text>
+<line x1="52" y1="376" x2="768" y2="376" stroke="#30363d"/>
+<text x="52" y="397" xml:space="preserve"><tspan fill="#e6edf3">并发调用会重复发起刷新，</tspan></text>
+<text x="52" y="416" xml:space="preserve"><tspan fill="#e6edf3">最后完成的那个覆盖其他结果</tspan></text>
+<text x="392" y="397" xml:space="preserve"><tspan fill="#e3b341">已确认，中</tspan></text>
+<text x="564" y="397" xml:space="preserve"><tspan fill="#e3b341">已确认，中</tspan></text>
+<line x1="52" y1="427" x2="768" y2="427" stroke="#30363d"/>
+<text x="52" y="448" xml:space="preserve"><tspan fill="#e6edf3">一个账号可能拿到另一个账号的 token</tspan></text>
+<text x="392" y="448" xml:space="preserve"><tspan fill="#8b949e">有条件，高</tspan></text>
+<text x="564" y="448" xml:space="preserve"><tspan fill="#8b949e">推测，严重</tspan></text>
+<line x1="52" y1="459" x2="768" y2="459" stroke="#30363d"/>
+<text x="52" y="480" xml:space="preserve"><tspan fill="#e6edf3">expiresAt 设得太晚</tspan></text>
+<text x="392" y="480" xml:space="preserve"><tspan fill="#8b949e">未提出</tspan></text>
+<text x="564" y="480" xml:space="preserve"><tspan fill="#8b949e">推测，低到中</tspan></text>
+<line x1="52" y1="491" x2="768" y2="491" stroke="#30363d"/>
+<text x="32" y="522" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="522" xml:space="preserve"><tspan fill="#e6edf3">我会先修登出的竞态，再让并发调用共用同一个刷新请求，并把它和账号绑定。</tspan></text>
+</g>
+</svg>

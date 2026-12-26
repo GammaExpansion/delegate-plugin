@@ -1,10 +1,9 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.svg">
-    <img src="docs/media/hero-light.svg" width="800" alt="delegate — Run your coding agents as native Claude Code subagents. Stay in Claude Code. Put your other subscriptions to work. Claude plans, Codex builds, Gemini reviews.">
+    <img src="docs/media/hero-light.svg" width="800" alt="delegate — Run your coding agents as native Claude Code subagents. Stay in Claude Code. Put your other subscriptions to work. Claude plans, Codex builds, Antigravity reviews. Or hand them the same problem and see where they disagree.">
   </picture>
 </p>
-<p align="center">Or hand them the same problem and see where they disagree.</p>
 <p align="center">
   <a href="#install"><b>Install</b></a> · <a href="#recipes">Recipes</a> · <a href="docs/usage.md">Docs</a> · English · <a href="README.zh-CN.md">简体中文</a>
 </p>

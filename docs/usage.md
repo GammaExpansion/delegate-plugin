@@ -1,6 +1,10 @@
 # Using delegate
 
-The options, conversations, reports and records behind the [README](../README.md)'s recipes.
+The setup check, options, conversations, reports and records behind the [README](../README.md)'s recipes.
+
+## Setup
+
+`/delegate:setup` checks Node and the two CLIs, and says for each whether it is ready and what to do if it is not. `ready (custom provider)` means that Codex runs on a model provider of your own, set up in `~/.codex/config.toml`, with no OpenAI login needed.
 
 ## Options
 

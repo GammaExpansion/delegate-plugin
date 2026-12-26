@@ -23,6 +23,6 @@ The short list is in the [README](../README.md#things-to-know). This is all of t
 - agy runs a slow command in the background and ends its turn before the command has finished. The turn waits for it to carry on, up to 30 minutes without a sign of life (`DELEGATE_AGY_BACKGROUND_WAIT_SEC`) or two hours in all (`DELEGATE_AGY_BACKGROUND_MAX_SEC`). What agy had said by then is the answer, with a note.
 - A command agy starts to keep running (a server, an emulator) is not waited for, and keeps running after the turn. The report names it.
 - agy answers a resumed session's `session/load` while it is still replaying the history, so a resumed turn waits for a second of quiet before it sends the prompt.
-- Below `full-access`, Codex cannot commit inside a worktree: its sandbox does not include the main repository's `.git` directory.
+- Below `full-access`, Codex cannot commit inside a worktree: its sandbox does not include the main repository's `.git` directory. A worktree isolates files; it does not widen permissions.
 - agy's default model may not be available on every account or gateway; name one with `--model` if a task fails with "not found".
-- Tested on Linux with codex-cli 0.171.0 and agy 1.5.15. `codex app-server` is marked experimental upstream. Windows and `claude -p` were not tested with this version.
+- Tested on Linux with Claude Code 2.1.354, codex-cli 0.171.0 and agy 1.5.15. `codex app-server` is marked experimental upstream. Windows and `claude -p` were not tested with this version.

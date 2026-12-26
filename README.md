@@ -152,7 +152,7 @@ Codex and Antigravity are the first two. A backend is one file that checks the C
 
 - Tested on Linux with Claude Code 2.1.354, codex-cli 0.171.0 and agy 1.5.15; Windows and `claude -p` were not tested with this version. The plugin is a [mod](https://code.claude.com/docs/en/plugins/mods/overview.md): code that runs inside Claude Code, on an API that still changes between releases.
 - A delegate sees the brief Claude writes, not your conversation.
-- In auto mode each turn makes one call of Sonnet to report that it has finished, and Claude Code's own review there covers a short notice, not the text of a report over 1,000 characters. In other modes the plugin calls no Claude model.
+- In auto mode the plugin calls Sonnet once at the end of each turn, to send a short notice that the turn has finished. When the report is over 1,000 characters, Claude Code reviews that notice and not the text of the report. In other modes the plugin calls no Claude model.
 - The subagent's panel names Sonnet, not the agent's own model. The progress rows and the report name the real one.
 - Antigravity asks before every command below `auto`, and in plan or don't-ask mode it runs none.
 - Codex has no network in its sandbox, and below `full-access` it cannot commit inside a worktree. A worktree isolates files; it does not widen permissions.

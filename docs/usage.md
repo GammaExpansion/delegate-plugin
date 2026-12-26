@@ -4,7 +4,7 @@ The setup check, options, conversations, reports and records behind the [README]
 
 ## Setup
 
-`/delegate:setup` checks Node and the two CLIs, and says for each whether it is ready and what to do if it is not. `ready (custom provider)` means that Codex runs on a model provider of your own, set up in `~/.codex/config.toml`, with no OpenAI login needed.
+`/delegate:setup` checks Node and the three CLIs, and says for each whether it is ready and what to do if it is not. `ready (custom provider)` means that Codex runs on a model provider of your own, set up in `~/.codex/config.toml`, with no OpenAI login needed.
 
 ## Options
 
@@ -13,7 +13,7 @@ A prompt may carry options on its first line, before the task. Claude writes the
 | Option                             | Effect                                                                                         |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `--model <id>`                     | The model. `/delegate:models` lists the ids. Left out, the backend's default; a continued conversation keeps its model. |
-| `--effort <level>`                 | Codex's reasoning effort. An Antigravity id carries its thinking level, as in `gemini-4-argon-high`. |
+| `--effort <level>`                 | Codex's or Grok's reasoning effort, where the model has one. An Antigravity id carries its thinking level, as in `gemini-4-argon-high`. |
 | `--permission <option>`            | Another permission option than the mode gives, for this turn. See [Asking for more or less](permissions.md#asking-for-more-or-less). |
 | `--sandbox enabled` or `disabled`  | Another sandbox than the option has, for this turn.                                            |
 | `--resume <session id>`            | Continue a backend session by its id, from a new subagent. See [Conversations](#conversations). |

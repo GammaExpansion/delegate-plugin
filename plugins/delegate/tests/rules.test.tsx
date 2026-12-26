@@ -13,6 +13,9 @@ test('each permission mode gives each backend its closest option', async () => {
   expect(grantFor('codex', 'auto')).toEqual({ mode: 'auto', permission: 'approve-for-me', approvals: 'decline', sandbox: null })
   expect(grantFor('agy', 'bypassPermissions').permission).toBe('skip-permissions')
   expect(grantFor('codex', 'dontAsk').approvals).toBe('decline')
+  expect(['plan', 'default', 'acceptEdits', 'auto', 'bypassPermissions', 'dontAsk'].map(mode => grantFor('grok', mode).permission)).toEqual([
+    'plan', 'default', 'accept-edits', 'auto', 'always-approve', 'default',
+  ])
 })
 
 test('a mode that is missing or unknown is taken as default', async () => {
@@ -78,6 +81,14 @@ test('a task that asks for more than the mode gives is told apart from one that 
     wider: true,
   })
   if ('grant' in full) expect(describe('codex', full.grant)).toBe('full-access, no sandbox')
+  // Grok's sandbox is the user's own setting: turning it off is more, unless nothing is checked anyway.
+  const grok = askedFor('grok', grantFor('grok', 'auto'), null, 'disabled')
+  expect(grok).toEqual({ grant: { ...grantFor('grok', 'auto'), sandbox: 'disabled' }, wider: true })
+  if ('grant' in grok) expect(describe('grok', grok.grant)).toBe('auto, no sandbox')
+  expect(askedFor('grok', grantFor('grok', 'bypassPermissions'), null, 'disabled')).toEqual({
+    grant: { ...grantFor('grok', 'bypassPermissions'), sandbox: 'disabled' },
+    wider: false,
+  })
 })
 
 test('an option the backend lacks, or Codex read-only without its sandbox, is refused', async () => {

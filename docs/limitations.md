@@ -16,13 +16,18 @@ The short list is in the [README](../README.md#things-to-know). This is all of t
 - Claude can send such a message only to a delegate in the background: while one runs in the foreground, Claude waits for it.
 - A turn that nothing follows for four minutes is stopped by its bridge, with a note in its record. That is how a turn ends when its subagent went away between two steps; a machine that slept is not counted.
 - Claude Code's question dialog always has a field for text; it cannot be left out.
-- What you set up in a backend itself still applies on top of the mode's option: Codex's exec-policy rules and MCP approval settings, agy's allow-lists. A mode is not a guarantee against them.
+- What you set up in a backend itself still applies on top of the mode's option: Codex's exec-policy rules and MCP approval settings, agy's allow-lists, Grok's permission rules and hooks. A mode is not a guarantee against them.
 - A delegate's answer is passed on as it is, after the plugin's own lines, so it could imitate a `note:` line. Claude is told to treat it as another model's work.
 - In Claude Code on the web, choosing "Accept edits" was seen to reach the plugin as default mode, so the delegate ran with the default mode's option.
 - Codex's "don't ask again in this session" lasts one task, since each task starts a new Codex process.
 - agy runs a slow command in the background and ends its turn before the command has finished. The turn waits for it to carry on, up to 30 minutes without a sign of life (`DELEGATE_AGY_BACKGROUND_WAIT_SEC`) or two hours in all (`DELEGATE_AGY_BACKGROUND_MAX_SEC`). What agy had said by then is the answer, with a note.
 - A command agy starts to keep running (a server, an emulator) is not waited for, and keeps running after the turn. The report names it.
 - agy answers a resumed session's `session/load` while it is still replaying the history, so a resumed turn waits for a second of quiet before it sends the prompt.
+- Grok does not mark its answer either: its report, too, holds all it said on the way.
+- Grok can end its turn with a command or a subagent of its own still at work, and goes on by itself when that ends. The turn waits for it, up to 10 minutes after Grok's last words (`DELEGATE_GROK_BACKGROUND_WAIT_SEC`). Grok does not say which commands are servers, so a turn that starts one takes those 10 minutes; then the command is stopped with the turn, and the report names it.
+- When its model cannot be reached, Grok tries again for minutes before it gives up. The subagent shows each try.
+- A question Grok puts to you with its own question tool is not shown: Grok is told that it cannot ask, and usually puts the question in its answer.
+- What Grok's own subagents do is not shown step by step, only that one started and what it answered. What they ask permission for is put to you like the delegate's own requests.
 - Below `full-access`, Codex cannot commit inside a worktree: its sandbox does not include the main repository's `.git` directory. A worktree isolates files; it does not widen permissions.
 - agy's default model may not be available on every account or gateway; name one with `--model` if a task fails with "not found".
-- Tested on Linux with Claude Code 2.1.354, codex-cli 0.171.0 and agy 1.5.15. `codex app-server` is marked experimental upstream. Windows and `claude -p` were not tested with this version.
+- Tested on Linux with Claude Code 2.1.354, codex-cli 0.171.0 and agy 1.5.15, and with grok 2.0.25. `codex app-server` is marked experimental upstream. Windows and `claude -p` were not tested with this version.

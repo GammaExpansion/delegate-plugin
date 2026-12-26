@@ -1,6 +1,6 @@
 ---
 name: delegating-tasks
-description: How to hand a task to another vendor's agent - OpenAI Codex (GPT models such as Astra, Sol, Terra, Luna) or Google Antigravity (Gemini models such as Neon, Carbon, Argon, Flash) - through the delegate:codex and delegate:agy subagents, and how to handle their reports. Read it before starting one, when the user names a model you do not recognise, and when a delegate's report arrives or a delegate stops without one.
+description: How to hand a task to another vendor's agent - OpenAI Codex (GPT models such as Astra, Sol, Terra, Luna), Google Antigravity (Gemini models such as Neon, Carbon, Argon, Flash) or Grok Build (Grok models) - through the delegate:codex, delegate:agy and delegate:grok subagents, and how to handle their reports. Read it before starting one, when the user names a model you do not recognise, and when a delegate's report arrives or a delegate stops without one.
 ---
 
 # Delegating to another vendor's agent
@@ -9,6 +9,7 @@ description: How to hand a task to another vendor's agent - OpenAI Codex (GPT mo
 | --- | --- |
 | Codex, GPT, or a GPT model (Astra, Sol, Terra, Luna, Codex Spark) | `delegate:codex` |
 | Antigravity, agy, Gemini, or a Gemini model (Neon, Carbon, Argon, Hydrogen, Flash) | `delegate:agy` |
+| Grok, xAI, or a Grok model (`grok-4.7`) | `delegate:grok` |
 | Claude, Fable, Opus, Sonnet, Haiku | your own subagent, not a delegate |
 
 Start a delegate with the Agent tool like any subagent: in the background if the user does not want to wait, with `isolation: "worktree"` if it would edit files being edited elsewhere. One subagent is one conversation; "two Astra agents" means two subagents, started in the same message.
@@ -33,15 +34,15 @@ Anything else that looks like an option on that line is refused: put a brief's t
 
 It follows this conversation's permission mode, read at every start and continuation:
 
-| Mode | Codex | Antigravity | A request beyond that |
-| --- | --- | --- | --- |
-| plan | `read-only` | `plan` | declined |
-| default | `read-only` | `default` | the user is asked |
-| accept edits | `ask-for-approval` | `accept-edits` | the user is asked |
-| auto | `approve-for-me` | `auto` | declined |
-| bypass permissions | `full-access` | `skip-permissions` | (nothing is asked) |
+| Mode | Codex | Antigravity | Grok | A request beyond that |
+| --- | --- | --- | --- | --- |
+| plan | `read-only` | `plan` | `plan` | declined |
+| default | `read-only` | `default` | `default` | the user is asked |
+| accept edits | `ask-for-approval` | `accept-edits` | `accept-edits` | the user is asked |
+| auto | `approve-for-me` | `auto` | `auto` | declined |
+| bypass permissions | `full-access` | `skip-permissions` | `always-approve` | (nothing is asked) |
 
-`--permission` takes, from least to most: Codex `read-only`, `ask-for-approval`, `approve-for-me`, `full-access`; Antigravity `plan`, `default`, `accept-edits`, `auto`, `skip-permissions`. `--sandbox disabled` runs Codex's commands without its sandbox (not with `read-only`). `--sandbox enabled` gives agy a terminal sandbox, which only its `auto` has otherwise (so not `disabled` with `auto`).
+`--permission` takes, from least to most: Codex `read-only`, `ask-for-approval`, `approve-for-me`, `full-access`; Antigravity `plan`, `default`, `accept-edits`, `auto`, `skip-permissions`; Grok the same with `always-approve` last. `--sandbox disabled` runs Codex's commands without its sandbox (not with `read-only`). `--sandbox enabled` gives agy a terminal sandbox, which only its `auto` has otherwise (so not `disabled` with `auto`), and Grok its workspace sandbox.
 
 - Less than the mode gives is taken as it is. More is put to the user in a question first; they can allow it for that turn, or for the rest of that conversation.
 - The options hold only for a turn that carries them: write them again on every follow-up that needs them.

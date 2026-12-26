@@ -1,6 +1,6 @@
-// delegate: Codex and Antigravity as Claude Code subagents.
+// delegate: Codex, Antigravity and Grok as Claude Code subagents.
 //
-// The agent types delegate:codex and delegate:agy are ordinary subagents to Claude Code:
+// The agent types delegate:codex, delegate:agy and delegate:grok are ordinary subagents:
 // Claude starts them with the Agent tool, continues them with SendMessage, runs them in
 // the background or in a worktree, and stops them, all as it does any subagent. Their
 // model does none of the work. The model requests of their loops are answered here: the
@@ -118,7 +118,7 @@ const allowanceKey = (backend: Backend, sessionId: string) => `allowed:${backend
 const SHOWN_AT_MOST = 2000
 
 const MODELS_TOOL = [
-  'Lists the model ids and reasoning efforts that the delegate:codex (OpenAI Codex) and delegate:agy (Google Antigravity) subagents accept.',
+  'Lists the model ids and reasoning efforts that the delegate:codex (OpenAI Codex), delegate:agy (Google Antigravity) and delegate:grok (Grok Build) subagents accept.',
   'Use it before picking a model for a delegate with --model on the first line of its prompt, before guessing an id, and before saying that a model does not exist.',
 ].join(' ')
 
@@ -770,7 +770,7 @@ const jobArg = (text: unknown): string[] => (typeof text === 'string' && /^[A-Za
 
 const backendArg = (text: unknown): string[] => {
   const word = typeof text === 'string' ? text.trim().toLowerCase() : ''
-  return word === 'codex' || word === 'agy' ? [word] : []
+  return BACKENDS.some(backend => backend === word) ? [word] : []
 }
 
 export const register: Register = on => {
@@ -789,14 +789,14 @@ export const register: Register = on => {
       description: MODELS_TOOL,
       inputSchema: {
         type: 'object',
-        properties: { backend: { type: 'string', enum: ['codex', 'agy'], description: 'One backend; both when left out.' } },
+        properties: { backend: { type: 'string', enum: [...BACKENDS], description: 'One backend; all of them when left out.' } },
       },
     })
     // /delegate:setup and /delegate:models are markdown commands (commands/), which Claude
     // Code names with the plugin's prefix; they call this tool and the models tool.
     await $.tool.register({
       name: 'setup',
-      description: 'Checks that Node and the Codex and Antigravity CLIs are installed and signed in for the delegate plugin. Takes no arguments.',
+      description: 'Checks that Node and the Codex, Antigravity and Grok CLIs are installed and signed in for the delegate plugin. Takes no arguments.',
       inputSchema: { type: 'object', properties: {} },
     })
     await $.tool.register({

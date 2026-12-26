@@ -2,15 +2,15 @@
 // Each mode is matched to the backend option that comes closest, and to whether the
 // requests that option does not settle by itself are put to the user:
 //
-//   mode               Codex              Antigravity        a request beyond it
-//   plan               read-only          plan               declined
-//   default            read-only          default            the user is asked
-//   acceptEdits        ask-for-approval   accept-edits       the user is asked
-//   auto               approve-for-me     auto               declined (the backend's own
-//                                                            reviewer stands in for Claude
-//                                                            Code's classifier)
-//   bypassPermissions  full-access        skip-permissions   (nothing is asked)
-//   dontAsk            read-only          default            declined
+//   mode               Codex              Antigravity        Grok             a request beyond it
+//   plan               read-only          plan               plan             declined
+//   default            read-only          default            default          the user is asked
+//   acceptEdits        ask-for-approval   accept-edits       accept-edits     the user is asked
+//   auto               approve-for-me     auto               auto             declined (the backend's
+//                                                                             own reviewer stands in for
+//                                                                             Claude Code's classifier)
+//   bypassPermissions  full-access        skip-permissions   always-approve   (nothing is asked)
+//   dontAsk            read-only          default            default          declined
 //
 // A mode this table does not know is taken as default. Where agy does not offer its auto
 // mode, the backend runs the turn with accept-edits and says so in the report.
@@ -22,18 +22,18 @@
 
 import { PRODUCT } from './agents'
 
-export type Backend = 'codex' | 'agy'
+export type Backend = 'codex' | 'agy' | 'grok'
 export type Approvals = 'ask' | 'decline'
 
-type Row = { codex: string; agy: string; approvals: Approvals }
+type Row = Record<Backend, string> & { approvals: Approvals }
 
 const MODES: Record<string, Row> = {
-  plan: { codex: 'read-only', agy: 'plan', approvals: 'decline' },
-  default: { codex: 'read-only', agy: 'default', approvals: 'ask' },
-  acceptEdits: { codex: 'ask-for-approval', agy: 'accept-edits', approvals: 'ask' },
-  auto: { codex: 'approve-for-me', agy: 'auto', approvals: 'decline' },
-  bypassPermissions: { codex: 'full-access', agy: 'skip-permissions', approvals: 'decline' },
-  dontAsk: { codex: 'read-only', agy: 'default', approvals: 'decline' },
+  plan: { codex: 'read-only', agy: 'plan', grok: 'plan', approvals: 'decline' },
+  default: { codex: 'read-only', agy: 'default', grok: 'default', approvals: 'ask' },
+  acceptEdits: { codex: 'ask-for-approval', agy: 'accept-edits', grok: 'accept-edits', approvals: 'ask' },
+  auto: { codex: 'approve-for-me', agy: 'auto', grok: 'auto', approvals: 'decline' },
+  bypassPermissions: { codex: 'full-access', agy: 'skip-permissions', grok: 'always-approve', approvals: 'decline' },
+  dontAsk: { codex: 'read-only', agy: 'default', grok: 'default', approvals: 'decline' },
 }
 
 export type Grant = {
@@ -50,31 +50,37 @@ export type Sandbox = 'enabled' | 'disabled' | null
 
 export function grantFor(backend: Backend, mode: string | undefined): Grant {
   const known = mode !== undefined && Object.hasOwn(MODES, mode) ? mode : 'default'
-  const row = MODES[known] ?? { codex: 'read-only', agy: 'default', approvals: 'ask' }
+  const row = MODES[known] ?? { codex: 'read-only', agy: 'default', grok: 'default', approvals: 'ask' }
   return { mode: known, permission: row[backend], approvals: row.approvals, sandbox: null }
 }
 
-// Each backend's options, from the one that may do least. agy's plan and default rank
-// alike: neither edits nor runs a command without asking.
+// Each backend's options, from the one that may do least. agy's and Grok's plan and default
+// rank alike: neither edits nor runs a command that changes something without asking.
 const RANK: Record<Backend, Record<string, number>> = {
   codex: { 'read-only': 0, 'ask-for-approval': 1, 'approve-for-me': 2, 'full-access': 3 },
   agy: { plan: 0, default: 0, 'accept-edits': 1, auto: 2, 'skip-permissions': 3 },
+  grok: { plan: 0, default: 0, 'accept-edits': 1, auto: 2, 'always-approve': 3 },
 }
 
 const optionsOf = (backend: Backend): string[] => Object.keys(RANK[backend])
 
-/** Whether commands run with no sandbox around them. agy has none unless one is asked for. */
+/**
+ * Whether commands run with no sandbox around them. agy has none unless one is asked for.
+ * Grok goes by the user's own settings unless told, so only being told to do without one,
+ * or to skip its checks altogether, counts.
+ */
 function unsandboxed(backend: Backend, permission: string, sandbox: Sandbox): boolean {
   if (backend === 'agy') return sandbox !== 'enabled'
   if (sandbox === 'disabled') return true
   if (sandbox === 'enabled') return false
-  return permission === 'full-access'
+  return permission === 'full-access' || permission === 'always-approve'
 }
 
 /** "full-access, no sandbox", "approve-for-me", "auto, sandbox": a grant in a few words. */
 export function describe(backend: Backend, grant: Pick<Grant, 'permission' | 'sandbox'>): string {
   if (backend === 'codex') return unsandboxed(backend, grant.permission, grant.sandbox) ? `${grant.permission}, no sandbox` : grant.permission
-  return grant.sandbox === 'enabled' ? `${grant.permission}, sandbox` : grant.permission
+  if (grant.sandbox === 'enabled') return `${grant.permission}, sandbox`
+  return backend === 'grok' && grant.sandbox === 'disabled' ? `${grant.permission}, no sandbox` : grant.permission
 }
 
 /** What the user allowed a conversation, for good: an option and its sandbox. */

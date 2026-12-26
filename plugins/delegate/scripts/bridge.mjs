@@ -85,7 +85,7 @@ function traceFileFor(backendName) {
 
 /**
  * @typedef {object} TurnRequest
- * @property {string} backend          "codex" | "agy"
+ * @property {string} backend          "codex" | "agy" | "grok"
  * @property {string} cwd
  * @property {string} prompt
  * @property {string} permission       one of the backend's own options

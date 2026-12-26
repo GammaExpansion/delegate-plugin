@@ -1,5 +1,5 @@
 // The bridge (plugins/delegate/scripts/bridge.mjs) against the
-// stand-ins for `codex app-server` and `agy acp`: one turn per process, events as JSON
+// stand-ins for `codex app-server`, `agy acp` and `grok agent stdio`: one turn per process, events as JSON
 // lines, and answers and cancels through its control directory.
 // Run from the repository root with: node --test
 import assert from "node:assert/strict";
@@ -16,6 +16,7 @@ const BRIDGE = fileURLToPath(new URL("../plugins/delegate/scripts/bridge.mjs", i
 const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "delegate-bridge-test-")));
 writeFakeBin(scratch, "codex", fileURLToPath(new URL("./fixtures/fake-codex.mjs", import.meta.url)));
 writeFakeBin(scratch, "agy", fileURLToPath(new URL("./fixtures/fake-agy.mjs", import.meta.url)));
+writeFakeBin(scratch, "grok", fileURLToPath(new URL("./fixtures/fake-grok.mjs", import.meta.url)));
 
 // The records of the turns these tests run go to a directory of their own.
 const STATE = { DELEGATE_STATE_DIR: path.join(scratch, "state") };
@@ -436,6 +437,23 @@ test("agy: auto cannot run without its sandbox, and a turn that fails without a 
   const { result } = await runTurn({ backend: "agy", permission: "auto", sandbox: "disabled" });
   assert.equal(result.result.status, "failed");
   assert.match(result.report, /^\[delegate\] Gemini Agent · failed · \d+\.\ds · auto, no sandbox · task-[a-z0-9]+\nerror: Antigravity's "auto" runs its commands in agy's sandbox, so it cannot run with --sandbox disabled\. Pick another --permission\.$/);
+});
+
+test("grok: a request goes to the caller and back, and the report has Grok's name, effort and permission", async () => {
+  const { result } = await runTurn(
+    { backend: "grok", permission: "accept-edits", approvals: "ask" },
+    { env: { FAKE_GROK_SCENARIO: "ask" }, onEvent: (event, ctx) => event.type === "approval" && answer(ctx, event.id, { choice: "accept" }) }
+  );
+  assert.match(result.report, /^\[delegate\] Grok Agent \(grok-fake high\) · completed · \d+\.\ds · accept-edits · task-[a-z0-9]+\nsession: grok-session\n\nTests passed: 40\/40$/);
+});
+
+test("grok: a message sent while it works is passed on, and reported as told", async () => {
+  const { result, events } = await runTurn(
+    { backend: "grok", permission: "default" },
+    { env: { FAKE_GROK_SCENARIO: "steer" }, onEvent: (event, ctx) => isProgress(event, "starting execute") && tell(ctx, 1, "skip the slow ones") }
+  );
+  assert.deepEqual(toldIds(events), [1]);
+  assert.match(result.result.text, /Heard: skip the slow ones$/);
 });
 
 test("a turn is on record: status lists it and shows its log, result prints its answer, actions and usage", async () => {

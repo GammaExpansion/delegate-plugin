@@ -21,10 +21,10 @@ delegate 启动的都是原生 subagent。你可以随时看进度、[中途改�
 /plugin install delegate@delegate-marketplace
 ```
 
-**现已支持** · OpenAI Codex (GPT) · Google Antigravity (Gemini)<br>
-**后续计划** · Grok · OpenCode · DeepSeek harness · [接入自己的 agent](CONTRIBUTING.md#adding-a-backend)
+**现已支持** · OpenAI Codex (GPT) · Google Antigravity (Gemini) · Grok Build (Grok)<br>
+**后续计划** · OpenCode · DeepSeek harness · [接入自己的 agent](CONTRIBUTING.md#adding-a-backend)
 
-*需要 Claude Code 2.1.354 或更高版本，Codex 和 Antigravity 有一个就行。详见[安装要求](#安装)。*
+*需要 Claude Code 2.1.354 或更高版本，Codex、Antigravity 和 Grok 有一个就行。详见[安装要求](#安装)。*
 
 ## 常见用法
 
@@ -72,10 +72,11 @@ delegate 会记住整段对话。在同一个 session 里可以接着追问：
 
 ## 安装
 
-需要 Node.js 18.18+ 和 Claude Code 2.1.354+（`claude --version` 查版本，`claude update` 升级）。下面两个 agent 至少装一个并登录：
+需要 Node.js 18.18+ 和 Claude Code 2.1.354+（`claude --version` 查版本，`claude update` 升级）。下面三个 agent 至少装一个并登录：
 
 - **Codex**：先运行 `npm install -g @openai/codex`，再运行 `codex login`。在 `~/.codex/config.toml` 里配好带 API key 的模型服务商也行。
 - **Antigravity**：先[安装 CLI](https://antigravity.google/docs/getting-started/?tab=cli)，再运行一次 `agy` 并登录。用它的 Gemini API key 或网关配置也行。（是 `agy`，别和 Gemini CLI 搞混了。）
+- **Grok**：先运行 `curl -fsSL https://x.ai/cli/install.sh | bash`，再运行一次 `grok` 并登录。在 `~/.grok/config.toml` 里配好带 API key 的模型也行。
 
 接着在 Claude Code 里运行：
 
@@ -121,6 +122,7 @@ delegate 跟着当前对话的权限模式走。plan 模式下它改不了你的
 - subagent 面板上显示的是 Sonnet，但干活的是 agent 自己的模型，报告里会写明是哪个。只有在 auto 模式下，插件才会在每轮结束时调用一次 Sonnet 发条简短的通知。报告超过 1,000 个字符时，Claude Code 只审查这条通知，不审查报告正文。
 - 权限低于 `auto` 时，Antigravity 每执行一条命令都要先问你。在 plan 和 don't ask 模式下，它一条命令也不会执行。
 - Codex 在沙箱里不能联网。权限低于 `full-access` 时，它没法在 worktree 里提交。
+- Grok 如果在一轮里启动了服务器，会等它 10 分钟，然后把它停掉。
 
 完整清单见 [docs/limitations.md](docs/limitations.md)。想了解插件是怎么实现的、为什么这么设计，可以看 [docs/architecture.md](docs/architecture.md)。
 

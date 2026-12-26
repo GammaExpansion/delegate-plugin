@@ -1,22 +1,22 @@
-// The two agent types, as Claude sees them in its list of subagents. The turn.step hook
+// The agent types, as Claude sees them in its list of subagents. The turn.step hook
 // answers the model requests of their loops itself (register.tsx). Their model is called
 // for one thing only: in auto mode, to make the call that hands a finished report back,
 // so that Claude Code's review of a subagent's work has a call of the model's to review.
 
 import type { Backend } from './permissions'
 
-export const BACKENDS: readonly Backend[] = ['codex', 'agy']
+export const BACKENDS: readonly Backend[] = ['codex', 'agy', 'grok']
 
 /** How a delegate is shown while it works and in its report. */
-export const AGENT_NAME: Record<Backend, string> = { codex: 'Codex Agent', agy: 'Gemini Agent' }
+export const AGENT_NAME: Record<Backend, string> = { codex: 'Codex Agent', agy: 'Gemini Agent', grok: 'Grok Agent' }
 
 /** The product, for a question put to the user (at most 12 characters). */
-export const PRODUCT: Record<Backend, string> = { codex: 'Codex', agy: 'Antigravity' }
+export const PRODUCT: Record<Backend, string> = { codex: 'Codex', agy: 'Antigravity', grok: 'Grok' }
 
 const agentType = (backend: Backend) => `delegate:${backend}`
 
 /** The short name a delegate goes by in the lists of tasks and rows, where room is scarce. */
-const SHORT_NAME: Record<Backend, string> = { codex: 'Codex', agy: 'Gemini' }
+const SHORT_NAME: Record<Backend, string> = { codex: 'Codex', agy: 'Gemini', grok: 'Grok' }
 
 /** "Codex (gpt-6.2-astra xHigh)", or the bare short name while the model is not known. */
 export function labelOf(backend: Backend, model: string | null, effort: string | null): string {
@@ -83,6 +83,17 @@ export const AGENT_SPECS: Record<Backend, { name: string; description: string; p
       'Use it whenever the user asks for Antigravity, agy, Gemini or one of those models, however small the task, or when a second opinion from another vendor\'s model is worth the wait. Do not pick it on your own for small tasks.',
       SHARED('Antigravity', 'an id ends in its thinking level, as in gemini-4-neon-high'),
       'Start the call\'s description with "Gemini:", then the task in a few words.',
+    ].join(' '),
+    prompt: RELAY_PROMPT,
+  },
+  grok: {
+    name: 'grok',
+    description: [
+      "Runs a task on Grok Build, another vendor's coding agent, and returns its answer.",
+      "Grok Build runs the Grok models, which go by a version number, as in grok-4.7.",
+      'Use it whenever the user asks for Grok, xAI or one of those models, however small the task, or when a second opinion from another vendor\'s model is worth the wait. Do not pick it on your own for small tasks.',
+      SHARED('Grok', 'and --effort <level> for its reasoning effort, where the model has one'),
+      'Start the call\'s description with "Grok:", then the task in a few words.',
     ].join(' '),
     prompt: RELAY_PROMPT,
   },

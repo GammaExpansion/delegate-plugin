@@ -25,6 +25,7 @@ The short list is in the [README](../README.md#things-to-know). This is all of t
 - agy answers a resumed session's `session/load` while it is still replaying the history, so a resumed turn waits for a second of quiet before it sends the prompt.
 - Grok does not mark its answer either: its report, too, holds all it said on the way.
 - Grok can end its turn with a command or a subagent of its own still at work, and goes on by itself when that ends. The turn waits for it, up to 10 minutes after Grok's last words (`DELEGATE_GROK_BACKGROUND_WAIT_SEC`). Grok does not say which commands are servers, so a turn that starts one takes those 10 minutes; then the command is stopped with the turn, and the report names it.
+- Grok often makes several calls in one step. When one of them is declined, Grok drops the ones after it too, and makes them again if it still wants them. Only the declined ones are listed in the report.
 - When its model cannot be reached, Grok tries again for minutes before it gives up. The subagent shows each try.
 - A question Grok puts to you with its own question tool is not shown: Grok is told that it cannot ask, and usually puts the question in its answer.
 - What Grok's own subagents do is not shown step by step, only that one started and what it answered. What they ask permission for is put to you like the delegate's own requests.

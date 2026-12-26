@@ -1,11 +1,13 @@
-# delegate — 把其他编程 agent 当成 Claude Code 原生 subagent 用
-
-[English](README.md) · 简体中文
-
-**不用离开 Claude Code，把手里的其他订阅也用起来。**
-
-Claude 定方案，Codex 写代码，Gemini 做 review。<br>
-或者把同一个问题丢给它们，看看分歧在哪儿。
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.zh-CN.svg">
+    <img src="docs/media/hero-light.zh-CN.svg" width="800" alt="delegate — 把其他编程 agent 当成 Claude Code 原生 subagent 用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，Codex 写代码，Gemini 做 review。">
+  </picture>
+</p>
+<p align="center">或者把同一个问题丢给它们，看看分歧在哪儿。</p>
+<p align="center">
+  <a href="#安装"><b>安装</b></a> · <a href="#常见用法">常见用法</a> · <a href="docs/usage.md">文档</a> · <a href="README.md">English</a> · 简体中文
+</p>
 
 <p align="center">
   <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Gemini 作为 Claude Code 的 subagent，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">

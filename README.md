@@ -1,5 +1,7 @@
 # delegate — Run your coding agents as native Claude Code subagents
 
+English · [简体中文](README.zh-CN.md)
+
 **Stay in Claude Code. Put your other subscriptions to work.**
 
 Claude plans. Codex builds. Gemini reviews.<br>
@@ -111,7 +113,7 @@ Then, in Claude Code:
 /delegate:setup
 ```
 
-`/delegate:setup` says which agents are ready, and what to do about one that is not. Then give it something real:
+`/delegate:setup` says which agents are ready, and what to do about one that is not. `ready (custom provider)` means that Codex runs on a model provider of your own and needs no OpenAI login. Then give it something real:
 
 ```text
 Ask Codex to review my latest commit for bugs and show me the most important one first

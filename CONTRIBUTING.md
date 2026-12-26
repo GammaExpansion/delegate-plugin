@@ -8,6 +8,10 @@ To work on the plugin, load it from a clone instead of installing it:
 claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 ```
 
+## The two READMEs
+
+`README.zh-CN.md` is a translation of `README.md`, and `docs/media/demo.zh-CN.svg` of `docs/media/demo.svg`. A change to one goes into the other as well. The rest of the documentation is in English only.
+
 ## Tests
 
 ```bash

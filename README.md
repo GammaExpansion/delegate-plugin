@@ -5,12 +5,14 @@
 Claude plans. Codex builds. Gemini reviews.<br>
 Or hand them the same problem and see where they disagree.
 
-> Have Codex and Gemini each review my diff in the background.
-> Compare their findings and tell me what to fix first.
+<p align="center">
+  <img src="docs/media/demo.svg" width="800" alt="Codex and Gemini review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and they differ on two other findings.">
+</p>
+<p align="center"><sub>A real run, trimmed.</sub></p>
 
-The other agent does the reading, testing, and debugging through its own account. Claude writes the brief and reads the report.
+The other agent does the reading, testing, and debugging through its own account. Claude writes the brief and reads the report, and no Claude model sits in between while it works.
 
-Every delegate is a native subagent: watch it work, [change its mind halfway](#change-its-mind-while-it-works), run several in parallel, give each its own worktree, or [pick the conversation up tomorrow](#pick-a-conversation-up-tomorrow). No new API keys: each agent uses the CLI login or provider you already set up.
+Every delegate is a native subagent: watch it work, [change its mind halfway](#change-its-mind-while-it-works), run several in parallel, give each its own worktree, or [pick the conversation up tomorrow](#pick-the-conversation-up-tomorrow). No new API keys: each agent uses the CLI login or provider you already set up.
 
 ```text
 /plugin marketplace add GammaExpansion/delegate-plugin
@@ -20,166 +22,110 @@ Every delegate is a native subagent: watch it work, [change its mind halfway](#c
 **Available now** · OpenAI Codex (GPT) · Google Antigravity (Gemini)<br>
 **On the roadmap** · Grok · OpenCode · a DeepSeek harness · [add your own](#add-your-own-agent)
 
-*Requires Claude Code with mods (early access), Node.js 18.18+, and a configured `codex` or `agy` CLI.*
-
-> **Built with itself.** This README was argued out over six rounds by Claude, GPT and Gemini in one Claude Code session, the other two as delegates. They disagreed about the headline.
->
-> ```text
-> [delegate] Codex Agent (gpt-6.3-astra max) · completed · 1m 38s · approve-for-me · task-mxmtzp94e19a
-> [delegate] Gemini Agent (gemini-4-neon-xhigh) · completed · 2m 17s · accept-edits · task-mxmtzp982222
-> ```
-
-## Install
-
-You need:
-
-- Claude Code with mods (plugins with a hooks module). This version was tested with Claude Code 2.1.354.
-- Node.js 18.18 or later on `PATH`.
-- At least one agent CLI, installed and signed in (or set up with an API key):
-
-| Agent       | Install                                                             | Sign in                                                                      |
-| ----------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Codex       | `npm install -g @openai/codex`                                      | `codex login`, or a model provider with an API key in `~/.codex/config.toml` |
-| Antigravity | the Antigravity CLI, so that `agy` is on `PATH` (not the Gemini CLI) | run `agy` once and sign in, or its Gemini API key or gateway setup           |
-
-Add the plugin with the two commands above, or from a terminal:
-
-```bash
-claude plugin marketplace add GammaExpansion/delegate-plugin
-claude plugin install delegate@delegate-marketplace
-```
-
-Then check that everything is ready:
-
-```text
-/delegate:setup
-```
-
-```text
-node: 22.23.5 (ok)
-codex: ready · codex-cli 0.171.0
-agy: ready · 1.5.15
-```
-
-An agent that is not ready has a line under it that says what to do. `ready (custom provider)` means Codex runs on a model provider of your own, which needs no OpenAI login. Now try it:
-
-```text
-Ask Codex what this repository does, in three sentences
-```
-
-## Make the most of your subscriptions
-
-Already paying for more than one coding agent? Choose where the work goes.
-
-| Keep with Claude       | Send to a delegate                |
-| ---------------------- | --------------------------------- |
-| Architecture decisions | Investigating a failing test      |
-| Planning a migration   | Implementing an alternative       |
-| Evaluating trade-offs  | Reviewing the entire diff         |
-| Coordinating the work  | Exploring an unfamiliar codebase  |
-
-Each agent runs on its own CLI account or configured provider, and you choose which one gets each task. The plugin answers for the subagent itself, so no Claude model sits between Claude and the delegate while it works.
+*Works with Claude Code 2.1.354 or later and either one of the two agents. [What you need](#install).*
 
 ## Recipes
 
-Ask in plain language and Claude picks the subagent, or use `/delegate:run`.
+Ask in plain language, and Claude picks the subagent.
 
-### Bring another model into the conversation
-
-Live in Claude Code? Your other models are one sentence away.
-
-```text
-Ask Codex whether the token refresh logic in src/auth.ts has a race condition
-Have Gemini look at the same question, on gemini-4-neon-high
-```
-
-`/delegate:models` lists every model each agent accepts.
-
-### Give an idle subscription your next code review
-
-Paying for a subscription you barely touch? Put two reviewers on the same diff and let Claude sort out where they differ.
+### Put two reviewers on the same diff
 
 ```text
 Have Codex and Gemini each review my diff in the background.
 Compare their findings and tell me what to fix first.
 ```
 
-### Hand off the long investigation
-
-Running low on Claude usage? Send the time-consuming part away and keep working.
-
-```text
-/delegate:run codex find out why tests/session.test.ts fails intermittently
-```
+What both of them find goes to the top of your list. Where they differ, you know where to look.
 
 ### Change its mind while it works
 
-Spotted it heading the wrong way? No need to stop it and start over. Say so:
+No need to stop a delegate and start over. Say so:
 
 ```text
-Tell Codex to leave the tests alone and only fix src/session.ts
+Tell Codex to check signOut() too
 ```
 
-Claude passes that on to a delegate working in the background within seconds. Or open the subagent and type to it yourself. The delegate finishes the step it is on, goes on from what you said, and answers it all in one report.
+In the run above, that reached Codex five seconds into its review. You can also open the subagent and type to it yourself; it gets that when the step in progress ends, a minute and a half later at most. Either way, one report answers it all.
 
-### Try another implementation in a worktree
+### Hand off the long job
 
-Already love subagents? These have the same controls: background, worktrees, follow-ups, stop.
+Send the time-consuming part to a subscription you barely touch, and keep working:
 
 ```text
-/delegate:run agy --worktree fix the bug in math.js
+Have Codex find out why tests/session.test.ts fails intermittently, in the background
+Have Gemini fix the bug in math.js in its own worktree
 ```
 
-### Pick a conversation up tomorrow
+### Pick the conversation up tomorrow
 
-A delegate remembers its whole conversation. Follow up in the same session, and it answers with everything it already knows:
+A delegate remembers its whole conversation. Follow up in the same session:
 
 ```text
 Ask the same reviewer for the smallest test that would catch it
 ```
 
-Every report prints a `session:` id. In a later Claude session, start a delegate with `--resume <id>` and the reviewer that read your code last week reads this week's changes with that history.
+Or in another one: a report names its `session:`, and `--resume <id>` brings back the reviewer that read your code last week.
 
-### Options and commands
+Want a certain model? Name it: "on gemini-4-neon-high". `/delegate:models` lists what your CLIs offer. Prefer a command? `/delegate:run codex <task>`. The options are in [docs/usage.md](docs/usage.md).
 
-| On the prompt's first line        | Effect                                                              |
-| --------------------------------- | ------------------------------------------------------------------- |
-| `--model <id>`, `--effort <level>` | The model, and Codex's reasoning effort.                            |
-| `--permission <option>`           | Another permission option than your mode gives, for this turn.      |
-| `--sandbox enabled` or `disabled` | Another sandbox than the option has, for this turn.                 |
-| `--resume <session id>`           | Continue an earlier conversation from a new subagent.               |
+## What you see
 
-Claude writes these when you ask for them. The commands are `/delegate:run`, `/delegate:models`, `/delegate:status`, `/delegate:result` and `/delegate:setup`. More in [docs/usage.md](docs/usage.md).
-
-## What a native subagent gives you
-
-Claude starts a delegate with its own Agent tool and continues it with SendMessage. Background runs, worktrees and stopping are Claude Code's own.
-
-**Live progress.** The line under the Agent row says who is working and what it did last, and the subagent opens into what the delegate says, as it says it, with one row per stretch of work in between:
+**The work, as it happens.** Open the subagent, and what the delegate says stands there as text, with a row for each stretch of work in between. A row in which a step failed shows as failed.
 
 ```text
-● I'll run the tests, then read the three latest commits.
-  Codex (gpt-6.2-astra) · 4s · running command: npm test
-  Codex (gpt-6.2-astra) · 34s · command completed (exit 0): npm test
+● I'll read `src/auth.ts` with line numbers and check nearby callers for evidence …
+  Codex (gpt-6.3-astra) · 10s · command completed (exit 0): /bin/bash -lc 'nl -ba src/auth.ts; ls src'
+  Codex (gpt-6.3-astra) · 15s · command completed (exit 0): /bin/bash -lc 'rg --files | head -40'
 ```
 
-A row in which a step failed is shown as failed, like a failed command of Claude's own.
-
-**A report that names its source.** The model, the outcome, the time, the permission it ran with, and the conversation's id, then the delegate's answer as it gave it. This one closed the review of this README:
+**A report that names its source.** The model, the time, the permission it ran with and the conversation's id, then the delegate's own words:
 
 ```text
-[delegate] Codex Agent (gpt-6.3-astra max) · completed · 15.2s · approve-for-me · task-mxmvanco9914
-session: 01a27305-501d-7bc1-99e1-854218d774ce
+[delegate] Codex Agent (gpt-6.3-astra) · completed · 34.2s · read-only · task-my3b2aogff39
+session: 01a2ae65-1a1b-7482-9c9a-404778fd8da4
 
-**Sign-off with two small edits. No veto.**
+### 1. In-flight refresh restores the token after sign-out
 
-Keep **native** in the H1. It earns its place as both a differentiator and a search term.
+**Severity:** High
 …
+**Consequence:** Sign-out does not reliably clear authentication state. A pending
+refresh can repopulate the cache and return credentials after sign-out. …
 ```
 
-**Steering at any point.** What you say to a working delegate goes into the turn it is running. When it asks for permission, the question opens in Claude Code with the agent's own answers; type instead of picking one, and your words go to the delegate too.
+**Its questions, in Claude Code.** When a delegate needs permission, you get the agent's own answers to pick from. Or type what it should do instead: that declines the request and sends it your words.
 
-**Turns on record.** The last 50 turns of each repository are kept. `/delegate:status` lists them, `/delegate:result` prints one in full, and you can simply ask: "how far is the Codex review?"
+**Every turn on record.** `/delegate:status` lists the last 50 turns of the repository, and `/delegate:result` shows what one answered and did. Or ask: "how far is the Codex review?"
+
+## Install
+
+You need Node.js 18.18 or later, Claude Code 2.1.354 or later (`claude --version` tells, `claude update` updates), and one of these, installed and signed in:
+
+- **Codex**: `npm install -g @openai/codex`, then `codex login`. A model provider with an API key in `~/.codex/config.toml` works too.
+- **Antigravity**: [install the CLI](https://antigravity.google/docs/getting-started/?tab=cli), then run `agy` once and sign in. Its Gemini API key or gateway setup works too. (This is `agy`, not the Gemini CLI.)
+
+Then, in Claude Code:
+
+```text
+/plugin marketplace add GammaExpansion/delegate-plugin
+/plugin install delegate@delegate-marketplace
+/delegate:setup
+```
+
+`/delegate:setup` says which agents are ready, and what to do about one that is not. Then give it something real:
+
+```text
+Ask Codex to review my latest commit for bugs and show me the most important one first
+```
+
+<details>
+<summary>Install from a terminal</summary>
+
+```bash
+claude plugin marketplace add GammaExpansion/delegate-plugin
+claude plugin install delegate@delegate-marketplace
+```
+
+</details>
 
 ## Permissions
 
@@ -194,24 +140,25 @@ A delegate follows your conversation's permission mode. Switch modes between tur
 | bypass permissions       | `full-access`      | `skip-permissions` | (nothing is asked)          |
 | don't ask                | `read-only`        | `default`          | declined                    |
 
-Need more for one task? Say so ("use a full-access Codex for this, it needs adb") and you are asked before it gets more than your mode gives. What each option means, and what the questions look like, is in [docs/permissions.md](docs/permissions.md).
+Need more for one task? Say so: "use a full-access Codex for this, it needs adb". A delegate gets more than your mode gives only once you have allowed it. What each option means, and what the questions look like, is in [docs/permissions.md](docs/permissions.md).
 
 ## Add your own agent
 
-Codex and Antigravity are the first two. A backend is one file in `plugins/delegate/scripts/lib/backends/` that checks the CLI, lists its models and runs one turn, plus its agent type and its permission options. [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-backend) has the interface.
+Codex and Antigravity are the first two. A backend is one file that checks the CLI, lists its models and runs one turn, and a few lines where the agents are named. [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-backend) has the interface.
 
 ## Things to know
 
-- Mods are an early-access part of Claude Code, and their API may change between releases. Tested on Linux with Claude Code 2.1.354, codex-cli 0.171.0 and agy 1.5.15; Windows and `claude -p` were not tested with this version.
+- Tested on Linux with Claude Code 2.1.354, codex-cli 0.171.0 and agy 1.5.15; Windows and `claude -p` were not tested with this version. The plugin is a [mod](https://code.claude.com/docs/en/plugins/mods/overview.md): code that runs inside Claude Code, on an API that still changes between releases.
 - A delegate sees the brief Claude writes, not your conversation.
-- In auto mode each turn makes one call of the agent type's model (Sonnet) to report that it has finished. In other modes no model is called.
-- Also in auto mode, Claude Code's review of a subagent's report covers a short notice, not the text of a delegate's report over 1,000 characters. Treat the report as another model's work.
-- The subagent's panel names that model (Sonnet), not the agent's own. The progress line and the report's headline name the real one.
-- Antigravity asks before every command below `auto`, and in plan or don't-ask mode it runs none. For a review, have Claude put the diff in the brief.
+- In auto mode each turn makes one call of Sonnet to report that it has finished, and Claude Code's own review there covers a short notice, not the text of a report over 1,000 characters. In other modes the plugin calls no Claude model.
+- The subagent's panel names Sonnet, not the agent's own model. The progress rows and the report name the real one.
+- Antigravity asks before every command below `auto`, and in plan or don't-ask mode it runs none.
 - Codex has no network in its sandbox, and below `full-access` it cannot commit inside a worktree. A worktree isolates files; it does not widen permissions.
 - Stopping a subagent, reloading the plugin or quitting Claude Code ends the turn in flight. The conversation stays: send a follow-up, or use `--resume`.
 
 All of them are in [docs/limitations.md](docs/limitations.md). How the plugin works, and why it is built this way, is in [docs/architecture.md](docs/architecture.md).
+
+Built with itself: Claude, GPT and Gemini argued this README out over six rounds in one Claude Code session. They disagreed about the headline.
 
 If delegate put an idle subscription to work, give it a star.
 

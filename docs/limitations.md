@@ -2,7 +2,7 @@
 
 The short list is in the [README](../README.md#things-to-know). This is all of them.
 
-- Mods are an early-access part of Claude Code, and their API may change between releases.
+- The plugin is a [mod](https://code.claude.com/docs/en/plugins/mods/overview.md), and the API of mods still changes between Claude Code releases: an update of Claude Code can break something here until the plugin follows.
 - In auto mode the report goes through Claude Code's internal hand-back tool, which is not part of the documented API.
 - A turn lives inside its subagent. Stopping the subagent, a reload or an update of the plugin, or quitting Claude Code ends the turn in flight, and a stopped turn hands back no report. The backend's session stays: continue it with SendMessage, or in a later Claude session with `--resume` and the id from an earlier report.
 - The records of turns are for looking, not for running: `status` and `result` show a turn, but nothing can take a stopped turn up where it left off, other than continuing its conversation.

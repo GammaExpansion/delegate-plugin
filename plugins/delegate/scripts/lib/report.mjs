@@ -147,7 +147,7 @@ const sameWords = (a, b) => a.toLowerCase().replace(/[^a-z0-9]/g, "") === b.toLo
 const generationOf = (id) => id.match(/^[a-z]+-\d+(?:\.\d+)?(?=-|$)/)?.[0] ?? null;
 
 /**
- * Models that each have an id and a list of efforts (Codex). Listed newest generation
+ * Models that each have an id and a list of efforts (Codex, Grok). Listed newest generation
  * first with a gap between generations, and the model's own name only where it says
  * more than the id does (an alias, for instance).
  */

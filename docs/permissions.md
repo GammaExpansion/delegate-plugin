@@ -2,14 +2,14 @@
 
 A delegate runs under one of its backend's own permission options, picked from the permission mode your conversation is in when the delegate starts or is continued:
 
-| Your conversation's mode | Codex              | Antigravity        | A request beyond the option |
-| ------------------------ | ------------------ | ------------------ | --------------------------- |
-| plan                     | `read-only`        | `plan`             | declined                    |
-| default                  | `read-only`        | `default`          | you are asked               |
-| accept edits             | `ask-for-approval` | `accept-edits`     | you are asked               |
-| auto                     | `approve-for-me`   | `auto`             | declined                    |
-| bypass permissions       | `full-access`      | `skip-permissions` | (nothing is asked)          |
-| don't ask                | `read-only`        | `default`          | declined                    |
+| Your conversation's mode | Codex              | Antigravity        | Grok             | A request beyond the option |
+| ------------------------ | ------------------ | ------------------ | ---------------- | --------------------------- |
+| plan                     | `read-only`        | `plan`             | `plan`           | declined                    |
+| default                  | `read-only`        | `default`          | `default`        | you are asked               |
+| accept edits             | `ask-for-approval` | `accept-edits`     | `accept-edits`   | you are asked               |
+| auto                     | `approve-for-me`   | `auto`             | `auto`           | declined                    |
+| bypass permissions       | `full-access`      | `skip-permissions` | `always-approve` | (nothing is asked)          |
+| don't ask                | `read-only`        | `default`          | `default`        | declined                    |
 
 In auto mode Claude Code asks you nothing and leaves it to its classifier; a delegate there leaves it to its backend's own reviewer, and declines what that leaves over. What was declined is in the report.
 
@@ -36,24 +36,36 @@ In auto mode Claude Code asks you nothing and leaves it to its classifier; a del
 
 agy has a sandbox of its own, off unless asked for: `--sandbox enabled` restricts its terminal. Its `auto` always runs commands in that sandbox, so `auto` cannot go with `--sandbox disabled`. Where agy does not offer `auto` (its sandbox cannot run on the machine, or the account is not offered the mode), the turn runs with `accept-edits` instead, and the report says so.
 
+**Grok**
+
+| Option           | What Grok does without asking                                          | What it asks about                                             |
+| ---------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `plan`           | Reads, searches and runs read-only commands, and writes a plan into its own data directory. | Other commands. Edits in the workspace are refused. |
+| `default`        | Reads, searches and runs read-only commands.                           | Every edit, every other command, and starting a subagent.      |
+| `accept-edits`   | The same, and edits and deletes files in the workspace.                | Other commands, files outside the workspace, and protected files such as Git hooks. |
+| `auto`           | What its own reviewer lets through (Grok calls this Auto-review).      | What the reviewer does not let through.                        |
+| `always-approve` | Everything.                                                            | Only what a rule you wrote for Grok yourself tells it to ask.  |
+
+Each turn names its mode to Grok, so a `permission_mode` you set for your own Grok sessions does not reach a delegate. Your allow and deny rules do. Grok's sandbox follows your own Grok settings, and is off unless you set one up: `--sandbox enabled` runs the turn in its workspace sandbox, which on Linux needs bubblewrap, and `--sandbox disabled` runs it without one, which you are asked about.
+
 ## When a delegate asks
 
 Where you are asked, the question shows the backend's own answers, declining ones first:
 
-| Codex                                       | Antigravity                     |
-| ------------------------------------------- | ------------------------------- |
-| No, continue without it                     | No, continue without it         |
-| Yes, just this once                         | Yes, just this once             |
-| Yes, and don't ask again in this session    |                                 |
-| No, and stop Codex                          | No, and stop Antigravity        |
+| Codex                                       | Antigravity                     | Grok                                                                          |
+| ------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------- |
+| No, continue without it                     | No, continue without it         | No, continue without it                                                       |
+| Yes, just this once                         | Yes, just this once             | Yes, just this once                                                           |
+| Yes, and don't ask again in this session    |                                 | Yes, and always allow this command here; or: Yes, and allow all edits in this folder |
+| No, and stop Codex                          | No, and stop Antigravity        | No, and stop Grok                                                             |
 
-The backend waits for your answer. Codex's "don't ask again in this session" lasts as long as its process, which is the one task it was started for. agy offers only allow and deny. Codex can also ask for more permissions for the rest of the turn (paths it may write, network access); the question lists them, and "yes" grants them for that turn. A request too long to show in full (over 2,000 characters) can only be declined.
+The backend waits for your answer. Codex's "don't ask again in this session" lasts as long as its process, which is the one task it was started for. agy offers only allow and deny. Grok saves an always-allowed command in its own settings for the project, so it holds for later delegates and for your own Grok sessions there. Codex can also ask for more permissions for the rest of the turn (paths it may write, network access); the question lists them, and "yes" grants them for that turn. A request too long to show in full (over 2,000 characters) can only be declined.
 
 The question also takes text of your own. That declines the request, and your words go to the delegate: at once, into the running turn. The report notes what you wrote.
 
 ## Asking for more or less
 
-A task can ask for another option or sandbox with `--permission` and `--sandbox` on its prompt's first line. Less than your mode gives (a lower option, or a sandbox) is taken as it is. More (a higher option, or Codex without its sandbox) is put to you first:
+A task can ask for another option or sandbox with `--permission` and `--sandbox` on its prompt's first line. Less than your mode gives (a lower option, or a sandbox) is taken as it is. More (a higher option, or Codex or Grok without its sandbox) is put to you first:
 
 ```text
 This conversation is in auto mode, which gives Codex Agent approve-for-me. The task asks for full-access, no sandbox. Allow that?
@@ -68,7 +80,8 @@ This conversation is in auto mode, which gives Codex Agent approve-for-me. The t
 
 - `plan` is not "writes nothing": agy writes its plan into its own data directory, without asking.
 - agy runs no commands below `auto` without asking you. In plan or don't-ask mode it runs none at all, so it cannot run `git diff` or a test; put the diff in the brief.
+- Grok's `plan` writes its plan into its own data directory too; the report holds the plan.
 - `approve-for-me` and `auto` trust the backend's own judgement, which has let a write outside the workspace through.
-- `full-access` and `skip-permissions` mean what they say: the delegate can touch anything your account can.
+- `full-access`, `skip-permissions` and `always-approve` mean what they say: the delegate can touch anything your account can.
 - Codex has no network in its sandbox, so `npm install` and the like need `full-access` or `--sandbox disabled`.
 - In read-only mode Codex seldom asks to step outside its sandbox by itself; it tends to say it cannot. Ask it to request approval if you want it to try.

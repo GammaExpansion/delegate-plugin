@@ -11,7 +11,7 @@ export type Progress = {
 
 /** What the latest spawn of a delegate said: kept here, so that a reload of the plugin keeps it. */
 export type SpawnRecord = {
-  backend: 'codex' | 'agy'
+  backend: 'codex' | 'agy' | 'grok'
   /** The conversation's permission mode at the spawn; null where Claude Code gave none. */
   mode: string | null
   /** The tool_use_id of the Agent or SendMessage call that spawned it. */

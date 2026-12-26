@@ -22,7 +22,7 @@ node --test
 claude plugin test plugins/delegate
 ```
 
-`node --test` runs the bridge and both backends against stand-ins for `codex app-server` and `agy acp` (`tests/fixtures/`), so it needs neither CLI. `claude plugin test` runs the mod's own tests. The behaviour of the real backends, and of the hooks inside Claude Code, was checked by hand.
+`node --test` runs the bridge and the backends against stand-ins for `codex app-server`, `agy acp` and `grok agent stdio` (`tests/fixtures/`), so it needs none of the CLIs. `claude plugin test` runs the mod's own tests. The behaviour of the real backends, and of the hooks inside Claude Code, was checked by hand.
 
 ## Adding a backend
 
@@ -42,5 +42,7 @@ Two parts of `run` make a delegate one that can be watched and talked to:
 - Once the agent is at work, call `onListening(say)`. `say(text)` passes a message on into the running turn, or opens another where that one has just ended, and resolves to whether the agent was told.
 
 The types of all of these are in `scripts/lib/backends/index.mjs`.
+
+For an agent that speaks the Agent Client Protocol, `grok.mjs` is the simpler one to start from, and `acp.mjs` has what it shares with `agy.mjs`.
 
 Then add it to `hooks/agents.ts` (its agent type), `hooks/permissions.ts` (its options per mode), `hooks/register.tsx` where the backends are named, and the texts that name them to Claude: `commands/run.md`, `commands/models.md` and `skills/delegating-tasks/SKILL.md`.

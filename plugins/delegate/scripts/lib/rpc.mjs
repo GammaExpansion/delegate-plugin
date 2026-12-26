@@ -1,5 +1,6 @@
 // Newline-delimited JSON-RPC over a child process's stdio.
-// Shared by both backends: `codex app-server` and `agy acp` speak the same framing.
+// Shared by every backend: `codex app-server`, `agy acp` and `grok agent stdio` speak the
+// same framing.
 import { spawn } from "node:child_process";
 import { resolveCommand } from "./command.mjs";
 import fs from "node:fs";
@@ -10,10 +11,11 @@ import { stripAnsi } from "./text.mjs";
 const METHOD_NOT_FOUND = -32601;
 
 class RpcError extends Error {
-  constructor(message, { code } = {}) {
+  constructor(message, { code, data } = {}) {
     super(message);
     this.name = "RpcError";
     this.code = code;
+    this.data = data;
   }
 }
 
@@ -168,7 +170,7 @@ export class StdioRpcClient {
       if (!entry) return;
       this.pending.delete(message.id);
       if (message.error) {
-        entry.reject(new RpcError(message.error.message ?? "Unknown RPC error", { code: message.error.code }));
+        entry.reject(new RpcError(message.error.message ?? "Unknown RPC error", { code: message.error.code, data: message.error.data }));
       } else {
         entry.resolve(message.result);
       }

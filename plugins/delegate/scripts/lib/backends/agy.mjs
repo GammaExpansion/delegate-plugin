@@ -11,6 +11,7 @@ import path from "node:path";
 import { afterAbort, CANCEL_GRACE_MS } from "../abort.mjs";
 import { StdioRpcClient } from "../rpc.mjs";
 import { clipHead, clipTail, oneLine } from "../text.mjs";
+import { choicesOf, toolText } from "./acp.mjs";
 import { CLIENT_INFO, addUsage, pickPermission, pickSandbox, refuseUnknownRequest, toUsage } from "./shared.mjs";
 
 const READ_KINDS = new Set(["read", "search", "think"]);
@@ -129,16 +130,10 @@ const backgroundSilenceMs = () => secondsFromEnv("DELEGATE_AGY_BACKGROUND_WAIT_S
 /** How long background work may go on in all after a turn has ended, however lively. */
 const backgroundLimitMs = () => secondsFromEnv("DELEGATE_AGY_BACKGROUND_MAX_SEC", 2 * 60 * 60);
 
-/** Text a finished tool call reported, if any (ACP puts it in `content`). */
+/** Text a finished tool call reported, if any. */
 function toolOutputText(update) {
-  const parts = [];
-  for (const entry of update.content ?? []) {
-    const inner = entry?.content ?? entry;
-    if (inner?.type === "text" && typeof inner.text === "string") parts.push(inner.text);
-  }
   // agy prefixes command results with timestamps that say nothing about the outcome.
-  return parts
-    .join("\n")
+  return toolText(update)
     .split("\n")
     .filter((line) => !/^(Created At|Completed At):/.test(line))
     .join("\n");
@@ -174,37 +169,10 @@ function fetchModels() {
   return models;
 }
 
-// agy offers its own options on a request (in practice "Allow" and "Deny": allow_once and
-// reject_once). The user is offered them in the same words as Codex's: no, yes once, yes
-// and don't ask again (only where agy itself offers allow_always), and no with the turn
-// stopped. Without an allow_once and a reject_once to stand on, agy's own options are
-// offered as they are, refusals first.
-const KIND_ORDER = ["reject_once", "reject_always", "allow_once", "allow_always"];
-const kindRank = (kind) => (KIND_ORDER.includes(kind) ? KIND_ORDER.indexOf(kind) : String(kind).startsWith("reject") ? 1.5 : 3.5);
 const FILE_KINDS = new Set(["edit", "delete", "move"]);
 
-/** @returns {{ id: string, label: string, allow: boolean, optionId: string | null, stop?: boolean }[]} */
-function choicesOf(options, kind) {
-  const usable = options.filter((option) => option?.optionId);
-  const once = usable.find((option) => option.kind === "allow_once");
-  const always = usable.find((option) => option.kind === "allow_always");
-  const reject = usable.find((option) => option.kind === "reject_once");
-  if (once && reject) {
-    const what = kind === "execute" ? "for this command" : FILE_KINDS.has(kind) ? "for these files" : "for this";
-    return [
-      { id: "decline", label: "No, continue without it", allow: false, optionId: reject.optionId },
-      { id: "accept", label: "Yes, just this once", allow: true, optionId: once.optionId },
-      ...(always ? [{ id: "acceptAlways", label: `Yes, and don't ask again ${what}`, allow: true, optionId: always.optionId }] : []),
-      { id: "cancel", label: "No, and stop Antigravity", allow: false, optionId: reject.optionId, stop: true }
-    ];
-  }
-  const own = [...usable]
-    .sort((a, b) => kindRank(a.kind) - kindRank(b.kind))
-    .map((option) => ({ id: option.optionId, label: option.name || option.kind, allow: String(option.kind).startsWith("allow"), optionId: option.optionId }));
-  // Without a refusal of agy's own, one is added in front: it answers "cancelled".
-  if (!own.some((choice) => !choice.allow)) own.unshift({ id: "decline", label: "No, continue without it", allow: false, optionId: null });
-  return own.slice(0, 4);
-}
+/** What a yes for good is called, for the few requests on which agy offers one. */
+const alwaysLabel = (kind) => `Yes, and don't ask again ${kind === "execute" ? "for this command" : FILE_KINDS.has(kind) ? "for these files" : "for this"}`;
 
 /**
  * The option that answers one request. An approval is only ever for this one request,
@@ -447,7 +415,7 @@ export const agyBackend = {
       let asked = false;
       let option = null;
       let stop = false;
-      const choices = choicesOf(params?.options ?? [], call.kind ?? entry.kind);
+      const choices = choicesOf(params?.options ?? [], { product: "Antigravity", always: alwaysLabel(call.kind ?? entry.kind) });
       if (!allow && onApproval && !signal?.aborted && choices.some((choice) => choice.allow)) {
         asked = true;
         // The command line itself where agy gives it, rather than its title for the call.

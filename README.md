@@ -21,10 +21,10 @@ Every delegate is a native subagent: watch it work, [change its mind halfway](#c
 /plugin install delegate@delegate-marketplace
 ```
 
-**Available now** · OpenAI Codex (GPT) · Google Antigravity (Gemini)<br>
-**On the roadmap** · Grok · OpenCode · a DeepSeek harness · [add your own](CONTRIBUTING.md#adding-a-backend)
+**Available now** · OpenAI Codex (GPT) · Google Antigravity (Gemini) · Grok Build (Grok)<br>
+**On the roadmap** · OpenCode · a DeepSeek harness · [add your own](CONTRIBUTING.md#adding-a-backend)
 
-*Works with Claude Code 2.1.354 or later and either one of the two agents. [What you need](#install).*
+*Works with Claude Code 2.1.354 or later and any one of the three agents. [What you need](#install).*
 
 ## Recipes
 
@@ -76,6 +76,7 @@ You need Node.js 18.18 or later, Claude Code 2.1.354 or later (`claude --version
 
 - **Codex**: `npm install -g @openai/codex`, then `codex login`. A model provider with an API key in `~/.codex/config.toml` works too.
 - **Antigravity**: [install the CLI](https://antigravity.google/docs/getting-started/?tab=cli), then run `agy` once and sign in. Its Gemini API key or gateway setup works too. (This is `agy`, not the Gemini CLI.)
+- **Grok**: `curl -fsSL https://x.ai/cli/install.sh | bash`, then run `grok` once and sign in. A model with an API key in `~/.grok/config.toml` works too.
 
 Then, in Claude Code:
 
@@ -121,6 +122,7 @@ Need more for one task? Say so: "use a full-access Codex for this, it needs adb"
 - The subagent's panel says Sonnet, but the agent's own model does the work, and the report names it. The plugin calls Sonnet only in auto mode, once at the end of each turn, to send a short notice. When the report is over 1,000 characters, Claude Code reviews that notice, not the report's text.
 - Antigravity asks before every command below `auto`, and in plan or don't-ask mode it runs none.
 - Codex has no network in its sandbox, and below `full-access` it cannot commit inside a worktree.
+- A Grok turn that starts a server waits 10 minutes for it to end, then stops it.
 
 The full list is in [docs/limitations.md](docs/limitations.md). How the plugin works, and why it is built this way, is in [docs/architecture.md](docs/architecture.md).
 

@@ -1,11 +1,13 @@
-# delegate — Run your coding agents as native Claude Code subagents
-
-English · [简体中文](README.zh-CN.md)
-
-**Stay in Claude Code. Put your other subscriptions to work.**
-
-Claude plans. Codex builds. Gemini reviews.<br>
-Or hand them the same problem and see where they disagree.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.svg">
+    <img src="docs/media/hero-light.svg" width="800" alt="delegate — Run your coding agents as native Claude Code subagents. Stay in Claude Code. Put your other subscriptions to work. Claude plans, Codex builds, Gemini reviews.">
+  </picture>
+</p>
+<p align="center">Or hand them the same problem and see where they disagree.</p>
+<p align="center">
+  <a href="#install"><b>Install</b></a> · <a href="#recipes">Recipes</a> · <a href="docs/usage.md">Docs</a> · English · <a href="README.zh-CN.md">简体中文</a>
+</p>
 
 <p align="center">
   <img src="docs/media/demo.svg" width="800" alt="Codex and Gemini review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and they differ on two other findings.">

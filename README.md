@@ -4,6 +4,7 @@
     <img src="docs/media/hero-light.svg" width="800" alt="delegate — Run your coding agents as native Claude Code subagents. Stay in Claude Code. Put your other subscriptions to work. Claude plans, Codex builds, Antigravity reviews. Or hand them the same problem and see where they disagree.">
   </picture>
 </p>
+<p align="center">Runs <b>Codex</b> · <b>Antigravity</b> · <b>Grok</b> · <b>DeepSeek</b></p>
 <p align="center">
   <a href="#install"><b>Install</b></a> · <a href="#recipes">Recipes</a> · <a href="docs/usage.md">Docs</a> · English · <a href="README.zh-CN.md">简体中文</a>
 </p>
@@ -38,7 +39,7 @@ Have Codex and Gemini each review my diff in the background.
 Compare their findings and tell me what to fix first.
 ```
 
-What both of them find goes to the top of your list. Where they differ, you know where to look.
+What both of them find goes to the top of your list. Where they differ, you know where to look. Swap in Grok or DeepSeek, or ask all four.
 
 ### Change its mind while it works
 
@@ -57,6 +58,7 @@ Send the time-consuming part to a subscription you barely touch, and keep workin
 ```text
 Have Codex find out why tests/session.test.ts fails intermittently, in the background
 Have Gemini fix the bug in math.js in its own worktree
+Have DeepSeek write the missing tests for src/auth.ts in another worktree
 ```
 
 ### Pick the conversation up tomorrow
@@ -128,7 +130,7 @@ Need more for one task? Say so: "use a full-access Codex for this, it needs adb"
 
 The full list is in [docs/limitations.md](docs/limitations.md). How the plugin works, and why it is built this way, is in [docs/architecture.md](docs/architecture.md).
 
-Built with itself: Claude, GPT and Gemini argued this README out over six rounds in one Claude Code session. They disagreed about the headline.
+Built with itself: Claude, GPT and Gemini argued this README out over six rounds in one Claude Code session. They disagreed about the headline. DeepSeek reviewed the code that connects DeepSeek.
 
 If delegate put an idle subscription to work, give it a star.
 

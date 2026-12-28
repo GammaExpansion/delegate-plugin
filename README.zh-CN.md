@@ -4,6 +4,7 @@
     <img src="docs/media/hero-light.zh-CN.svg" width="800" alt="delegate — 把其他编程 agent 当成 Claude Code 原生子代理来用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，Codex 写代码，Antigravity 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
   </picture>
 </p>
+<p align="center">支持 <b>Codex</b> · <b>Antigravity</b> · <b>Grok</b> · <b>DeepSeek</b></p>
 <p align="center">
   <a href="#安装"><b>安装</b></a> · <a href="#常见用法">常见用法</a> · <a href="docs/usage.md">文档</a> · <a href="README.md">English</a> · 简体中文
 </p>
@@ -38,7 +39,7 @@ delegate 启动的都是原生子代理。你可以随时看进度、[中途改�
 对比一下两边发现的问题，告诉我先改哪儿。
 ```
 
-两边都报的问题排在最前面。哪儿有分歧，你就重点看哪儿。
+两边都报的问题排在最前面。哪儿有分歧，你就重点看哪儿。换成 Grok 或 DeepSeek 也行，四家一起上也行。
 
 ### 中途改要求
 
@@ -57,6 +58,7 @@ delegate 启动的都是原生子代理。你可以随时看进度、[中途改�
 ```text
 让 Codex 在后台查一下 tests/session.test.ts 为什么偶发失败
 让 Gemini 开个独立 worktree 把 math.js 里的 bug 修了
+让 DeepSeek 在另一个 worktree 里给 src/auth.ts 补上缺的测试
 ```
 
 ### 明天接着聊
@@ -128,7 +130,7 @@ delegate 跟着当前对话的权限模式走。plan 模式下它改不了你的
 
 完整清单见 [docs/limitations.md](docs/limitations.md)。想了解插件是怎么实现的、为什么这么设计，可以看 [docs/architecture.md](docs/architecture.md)。
 
-写这份 README 用的就是 delegate：Claude、GPT 和 Gemini 在同一个 Claude Code session 里争了六轮，连标题怎么写都有分歧。
+写这份 README 用的就是 delegate：Claude、GPT 和 Gemini 在同一个 Claude Code session 里争了六轮，连标题怎么写都有分歧。接入 DeepSeek 的代码，也让 DeepSeek 自己 review 过。
 
 要是 delegate 让你用上了原本闲着的订阅，给个 star 吧。
 

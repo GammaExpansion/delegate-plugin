@@ -4,6 +4,7 @@
     <img src="docs/media/hero-light.zh-CN.svg" width="800" alt="delegate — 把其他编程 agent 当成 Claude Code 原生子代理来用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，Codex 写代码，Antigravity 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
   </picture>
 </p>
+<p align="center">支持 <b>Codex</b> · <b>Antigravity</b> · <b>Grok</b>&nbsp;·&nbsp;<b>DeepSeek&nbsp;Harness</b></p>
 <p align="center">
   <a href="#安装"><b>安装</b></a> · <a href="#常见用法">常见用法</a> · <a href="docs/usage.md">文档</a> · <a href="README.md">English</a> · 简体中文
 </p>
@@ -38,7 +39,7 @@ delegate 启动的都是原生子代理。你可以随时看进度、[中途改�
 对比一下两边发现的问题，告诉我先改哪儿。
 ```
 
-两边都报的问题排在最前面。哪儿有分歧，你就重点看哪儿。
+两边都报的问题排在最前面。哪儿有分歧，你就重点看哪儿。换成 Grok 或 DeepSeek Harness 也行，四家一起上也行。
 
 ### 中途改要求
 
@@ -57,6 +58,7 @@ delegate 启动的都是原生子代理。你可以随时看进度、[中途改�
 ```text
 让 Codex 在后台查一下 tests/session.test.ts 为什么偶发失败
 让 Gemini 开个独立 worktree 把 math.js 里的 bug 修了
+让 DeepSeek 在另一个 worktree 里给 src/auth.ts 补上缺的测试
 ```
 
 ### 明天接着聊
@@ -78,7 +80,7 @@ delegate 会记住整段对话。在同一个 session 里可以接着追问：
 - **Codex**：先运行 `npm install -g @openai/codex`，再运行 `codex login`。在 `~/.codex/config.toml` 里配好带 API key 的模型服务商也行。
 - **Antigravity**：先[安装 CLI](https://antigravity.google/docs/getting-started/?tab=cli)，再运行一次 `agy` 并登录。用它的 Gemini API key 或网关配置也行。（是 `agy`，别和 Gemini CLI 搞混了。）
 - **Grok**：先运行 `curl -fsSL https://x.ai/cli/install.sh | bash`，再运行一次 `grok` 并登录。在 `~/.grok/config.toml` 里配好带 API key 的模型也行。
-- **DeepSeek**：先运行 `npm install -g @deepseek-ai/dsh`，再运行一次 `dsh web`，登录或保存 API key。用它支持的其他模型服务商（比如 OpenRouter）也行。（它目前还是开发者预览版。）
+- **DeepSeek Harness**：先运行 `npm install -g @deepseek-ai/dsh`，再运行一次 `dsh web`，登录或保存 API key。用它支持的其他模型服务商（比如 OpenRouter）也行。（它目前还是开发者预览版。）
 
 接着在 Claude Code 里运行：
 
@@ -124,11 +126,11 @@ delegate 跟着当前对话的权限模式走。plan 模式下它改不了你的
 - 子代理面板上显示的是 Sonnet，但干活的是 agent 自己的模型，报告里会写明是哪个。只有在 auto 模式下，插件才会在每轮结束时调用一次 Sonnet 发条简短的通知。报告超过 1,000 个字符时，Claude Code 只审查这条通知，不审查报告正文。
 - 权限低于 `auto` 时，Antigravity 每执行一条命令都要先问你。在 plan 和 don't ask 模式下，它一条命令也不会执行。
 - Codex 在沙箱里不能联网。权限低于 `full-access` 时，它没法在 worktree 里提交。
-- Grok 或 DeepSeek 如果在一轮里启动了服务器，会等它 10 分钟，然后把它停掉。
+- Grok 或 DeepSeek Harness 如果在一轮里启动了服务器，会等它 10 分钟，然后把它停掉。
 
 完整清单见 [docs/limitations.md](docs/limitations.md)。想了解插件是怎么实现的、为什么这么设计，可以看 [docs/architecture.md](docs/architecture.md)。
 
-写这份 README 用的就是 delegate：Claude、GPT 和 Gemini 在同一个 Claude Code session 里争了六轮，连标题怎么写都有分歧。
+写这份 README 用的就是 delegate：Claude、GPT 和 Gemini 在同一个 Claude Code session 里争了六轮，连标题怎么写都有分歧。接入 DeepSeek Harness 的代码，也让 DeepSeek 自己 review 过。
 
 要是 delegate 让你用上了原本闲着的订阅，给个 star 吧。
 

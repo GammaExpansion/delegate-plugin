@@ -148,10 +148,18 @@ const CHOICES = [
 const relayWords = (words) => `The user did not allow what you just asked for, and wrote:\n\n${words}`;
 const NOBODY_ANSWERS = "Nobody can answer this form. If you cannot go on without the answer, end your turn with the question in your final message; the answer will come as the next message. Otherwise go on with what is most likely, and say what you assumed.";
 
-/** The harness's reason, "escalate sandbox to danger-full-access: ...", for somebody who does not know its words. */
+/** The harness's reason, "escalate sandbox to danger-full-access: ...": what a yes gives, and why the model wants it. */
 function reasonOf(reason) {
-  const [, , why] = /^escalate sandbox to (\S+): ([\s\S]*)$/.exec(reason ?? "") ?? [];
-  return why ?? reason ?? null;
+  const [, preset, why] = /^escalate sandbox to (\S+): ([\s\S]*)$/.exec(reason ?? "") ?? [];
+  if (!preset) return reason ?? null;
+  return `with ${preset}${preset === "danger-full-access" ? ", no sandbox" : ""}: ${why}`;
+}
+
+/** How a command ended, by the marks the harness puts under its output. There is none for exit code 0. */
+function endOf(output) {
+  const [, broken, code] = /(\[(?:killed by signal|timed out|stopped)[^\]\n]*\]\n?)?(?:\[exit code: (-?\d+)\])?\s*$/.exec(output) ?? [];
+  if (broken) return { status: "failed", ...(code === undefined ? {} : { exitCode: Number(code) }) };
+  return { status: "completed", exitCode: Number(code ?? 0) };
 }
 
 export const dshBackend = {
@@ -224,7 +232,7 @@ export const dshBackend = {
     let plan = "";
     const notes = [];
 
-    /** Tool calls by id, of the harness's own subagents too: they ask for permission as it does. */
+    /** Tool calls by id. Those of the harness's own subagents are left out: they are not told step by step, and cannot ask for permission. */
     const calls = new Map();
     /** Commands that have not ended yet, by the harness's id for them, and what each is shown as. */
     const jobs = new Map();
@@ -246,17 +254,16 @@ export const dshBackend = {
     /** How the latest turn ended. */
     let ended = null;
 
-    const onCall = ({ callId, name, arguments: raw }, own) => {
+    const onCall = ({ callId, name, arguments: raw }) => {
       const args = parseArgs(raw);
       const action = { kind: KINDS[name] ?? "tool", title: titleOf(name, args) };
-      calls.set(callId, { ...action, own });
-      if (own) onEvent({ type: "progress", text: `starting ${action.kind}: ${oneLine(action.title)}` });
+      calls.set(callId, { ...action, background: args.run_in_background === true });
+      onEvent({ type: "progress", text: `starting ${action.kind}: ${oneLine(action.title)}` });
     };
 
-    const report = (call, output) => {
-      const { own, ...action } = call;
-      if (own) onEvent({ type: "action", action, output: clipTail(output) });
-    };
+    /** A call as it is reported, without what is kept about it here. */
+    const actionOf = ({ background: _background, outcome: _outcome, ...action }) => action;
+    const report = (call, output) => onEvent({ type: "action", action: actionOf(call), output: clipTail(output) });
 
     const onResult = (message) => {
       const call = calls.get(message.toolCallId);
@@ -268,8 +275,10 @@ export const dshBackend = {
         onEvent({ type: "progress", text: `running in the background: ${oneLine(call.title)}` });
         return;
       }
-      call.status = message.isError ? "failed" : "completed";
-      if (call.kind === "command" && !message.isError) call.exitCode = Number(/\[exit code: (-?\d+)\]\s*$/.exec(output)?.[1] ?? 0);
+      if (message.isError) call.status = "failed";
+      // A command sent to the background that has ended before this, the word that it has started.
+      else if (call.background && call.outcome) Object.assign(call, call.outcome);
+      else Object.assign(call, call.kind === "command" ? endOf(output) : { status: "completed" });
       report(call, output);
     };
 
@@ -277,19 +286,16 @@ export const dshBackend = {
       const job = jobs.get(jobId);
       jobs.delete(jobId);
       const call = calls.get(job?.callId);
-      if (call?.status !== "in_progress") return; // Not in the background: its result is still to come.
-      call.status = status === "completed" ? "completed" : "failed";
+      if (!call) return;
       const exitCode = /exit code:? (-?\d+)/.exec(detail ?? "")?.[1];
-      if (exitCode !== undefined) call.exitCode = Number(exitCode);
+      call.outcome = { status: status === "completed" ? "completed" : "failed", ...(exitCode === undefined ? {} : { exitCode: Number(exitCode) }) };
+      if (call.status !== "in_progress") return; // The call's result is still to come.
+      Object.assign(call, call.outcome);
       report(call, "");
     };
 
     const onSessionEvent = ({ type, data }, own) => {
       switch (type) {
-        case "tool/call":
-          return onCall(data, own);
-        case "tool/result":
-          return onResult(data.message);
         case "job/registered":
           jobs.set(data.jobId, { callId: data.toolCall?.callId ?? null, label: oneLine(data.label ?? "a command", 80) });
           return;
@@ -316,6 +322,10 @@ export const dshBackend = {
       }
       if (!own) return;
       switch (type) {
+        case "tool/call":
+          return onCall(data);
+        case "tool/result":
+          return onResult(data.message);
         case "request/header": {
           const { provider, model: id, reasoningEffort } = data.header.config;
           const label = `${provider}/${id}/${reasoningEffort ?? ""}`;
@@ -346,6 +356,8 @@ export const dshBackend = {
       lastActivityAt = Date.now();
       switch (method) {
         case "session.event":
+          // A subagent at work is not one that has gone missing.
+          if (params.sessionId !== sessionId) idleSince = Date.now();
           return onSessionEvent(params.event, params.sessionId === sessionId);
         case "session.status":
           if (params.sessionId !== sessionId) return;
@@ -435,7 +447,7 @@ export const dshBackend = {
       permission: permissionName,
       text: [...answers, ...(plan ? [plan] : [])].join("\n\n"),
       ending: [...(lastUntold ? answers.slice(-1) : []), ...(plan ? [plan] : [])].join("\n\n"),
-      actions: [...calls.values()].filter((call) => call.own).map(({ own: _own, ...action }) => action),
+      actions: [...calls.values()].map(actionOf),
       usage,
       error,
       // A turn that fails takes down what it left running, and says so.
@@ -484,9 +496,10 @@ export const dshBackend = {
         waitMs: backgroundWaitMs("DELEGATE_DSH_BACKGROUND_WAIT_SEC"),
         over: () => cancelled || Boolean(failure),
         look: () => ({
-          busy: !started || running || telling > 0 || subagents.size > 0,
-          // After a turn that failed there is nothing to wait for.
-          left: ended?.kind === "completed" ? [...jobs.values()].map((job) => job.label) : [],
+          busy: !started || running || telling > 0,
+          // After a turn that failed there is nothing to wait for. A subagent that could not
+          // be set up is announced and never heard of again, so they have a limit as well.
+          left: ended?.kind === "completed" ? [...[...jobs.values()].map((job) => job.label), ...(subagents.size ? ["a subagent"] : [])] : [],
           quietSince: lastActivityAt,
           idleSince
         }),

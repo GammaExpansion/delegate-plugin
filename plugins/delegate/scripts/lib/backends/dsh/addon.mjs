@@ -18,11 +18,12 @@ export function apply(ctx) {
   ctx.on("agent/created", async ({ agent, source }) => {
     agent.followup = (message) => agent.steer(message);
     if (source !== "resume" || process.env.DELEGATE_DSH_KEEP_MODEL !== "1") return;
-    const header = agent.session.requestHeader();
-    if (!header) return;
-    const { provider, model } = header.config;
-    let effort = header.adapterDefaults?.reasoningEffort ? undefined : header.config.reasoningEffort;
     const wanted = process.env.DELEGATE_DSH_EFFORT;
+    // A session stopped before its first request has none yet.
+    const header = agent.session.requestHeader();
+    if (!header && !wanted) return;
+    const { provider, model, reasoningEffort } = header?.config ?? (await defaultModel());
+    let effort = header?.adapterDefaults?.reasoningEffort ? undefined : reasoningEffort;
     if (wanted) {
       const efforts = await effortsOf(provider, model);
       if (!efforts.includes(wanted)) throw new Error(`${model} has no reasoning effort "${wanted}". Its efforts: ${efforts.join(", ") || "none"}`);

@@ -114,7 +114,7 @@ test("the user is asked with the model's reason; yes runs it, words go to DeepSe
     kind: "command",
     title: "npm test",
     cwd: null,
-    reason: "it writes a cache",
+    reason: "with danger-full-access, no sandbox: it writes a cache",
     choices: [
       { id: "decline", label: "No, continue without it", allow: false },
       { id: "accept", label: "Yes, just this once", allow: true },
@@ -135,6 +135,19 @@ test("a command is reported once, with its output and exit code", async () => {
   const { result, events } = await runScenario("failing-command");
   assert.deepEqual(result.actions, [{ kind: "command", title: "npm test", status: "completed", exitCode: 1 }]);
   assert.deepEqual(events.filter((event) => event.type === "action").map((event) => event.output), ["1 failed\n[exit code: 1]"]);
+});
+
+test("a command that was killed did not succeed, and one that ended at once is reported as it ended", async () => {
+  assert.deepEqual((await runScenario("killed")).result.actions, [{ kind: "command", title: "npm test", status: "failed" }]);
+  const { result, events } = await runScenario("quick");
+  assert.deepEqual(result.actions, [{ kind: "command", title: "npm test", status: "failed", exitCode: 2 }]);
+  assert.equal(events.filter((event) => event.type === "action").length, 1);
+});
+
+test("a subagent that is announced and never heard of does not hold up the turn for ever", async () => {
+  const { result } = await runScenario("lost-subagent", { env: { DELEGATE_DSH_BACKGROUND_WAIT_SEC: "1" } });
+  assert.deepEqual([result.status, result.text], ["completed", "It did not start."]);
+  assert.match(result.notes[0], /stopped along with the turn: a subagent$/);
 });
 
 test("a turn that ends with a command still running is waited out, and DeepSeek's next turn is part of it", async () => {
@@ -184,17 +197,11 @@ test("the plan DeepSeek hands over is its answer, and a question form is answere
   assert.match(answer.custom, /^Nobody can answer this form\..*question in your final message/);
 });
 
-test("a subagent of DeepSeek's own asks like DeepSeek does, and its words are not taken for DeepSeek's", async () => {
-  const asked = [];
-  const { result, events } = await runScenario("subagent", {
-    onApproval: async (request) => {
-      asked.push(request.title);
-      return "accept";
-    }
-  });
-  assert.deepEqual(asked, ["npm run child"]);
+test("the steps and words of a subagent of DeepSeek's own are not taken for DeepSeek's", async () => {
+  const { result, events, messages } = await runScenario("subagent");
   assert.equal(result.text, "The subagent is done.");
-  assert.deepEqual(result.actions.map((action) => action.kind), ["subagent"]);
+  assert.deepEqual([result.actions.map((action) => action.kind), messages], [["subagent"], []]);
+  assert.equal(result.usage.totalTokens, 220);
   assert.ok(events.some((event) => event.text === "subagent completed: the child's answer"));
 });
 
@@ -270,6 +277,7 @@ test("inside the harness: messages steer, and a resumed session gets its own mod
   // An effort the model chose for itself is not pinned.
   assert.deepEqual((await created("resume", keep, { ...header, adapterDefaults: { reasoningEffort: true } }))[0], ["select", { provider: "p", model: "old" }]);
   assert.deepEqual((await created("resume", { ...keep, DELEGATE_DSH_EFFORT: "high" }, header))[0], ["select", { provider: "p", model: "old", reasoningEffort: "high" }]);
+  assert.deepEqual((await created("resume", { ...keep, DELEGATE_DSH_EFFORT: "high" }, undefined))[0], ["select", { provider: "p", model: "m", reasoningEffort: "high" }]);
   await assert.rejects(created("resume", { ...keep, DELEGATE_DSH_EFFORT: "ultra" }, header), /old has no reasoning effort "ultra"\. Its efforts: low, high/);
 });
 

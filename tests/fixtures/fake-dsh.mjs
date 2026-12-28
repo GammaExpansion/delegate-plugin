@@ -105,7 +105,7 @@ async function onPrompt(text) {
       says("I'll run the tests.", { call: "c1", reasoning: "Which tests?" });
       call("c1", "bash", { command: "npm test" });
       const { outcome } = await ask("approval/request", { sessionId: session, toolName: "bash", callId: "c1", reason: "escalate sandbox to danger-full-access: it writes a cache" });
-      if (outcome === "allowed-once") result("c1", "40 passed\n[exit code: 0]");
+      if (outcome === "allowed-once") result("c1", "40 passed");
       else result("c1", "Error: the user rejected this", true);
       return later(30, () => {
         says([outcome, ...prompts.slice(1)].join(": "));
@@ -136,11 +136,28 @@ async function onPrompt(text) {
         });
       }
       return;
+    case "killed":
+      call("c1", "bash", { command: "npm test" });
+      result("c1", "1 passed\n[killed by signal: SIGKILL]");
+      says("It was killed.");
+      return end();
+    case "quick":
+      // Ends before the word that it has started.
+      call("c1", "bash", { command: "npm test", run_in_background: true });
+      event("job/registered", JOB);
+      event("job/settled", { ...JOB, status: "failed", detail: "exit code: 2" });
+      result("c1", "started j1");
+      says("Started.");
+      return end();
+    case "lost-subagent":
+      send({ method: "subagent.started", params: { parentSessionId: session, childSessionId: "child" } });
+      says("It did not start.");
+      return end();
     case "steer":
       says("Tests are running.", { call: "c1" });
       call("c1", "bash", { command: "npm test" });
       return later(400, () => {
-        result("c1", "ok\n[exit code: 0]");
+        result("c1", "ok");
         says(`Heard: ${prompts.slice(1).join()}`);
         end();
       });
@@ -160,8 +177,7 @@ async function onPrompt(text) {
       call("c1", "subagent", { description: "look at it", prompt: "look" });
       send({ method: "subagent.started", params: { parentSessionId: session, childSessionId: "child" } });
       call("k1", "bash", { command: "npm run child" }, "child");
-      await ask("approval/request", { sessionId: "child", toolName: "bash", callId: "k1" });
-      result("k1", "ok\n[exit code: 0]", false, "child");
+      result("k1", "ok", false, "child");
       says("the child's answer", {}, "child");
       send({ method: "subagent.finished", params: { parentSessionId: session, childSessionId: "child", status: "completed", lastAssistantMessage: [{ type: "text", text: "the child's answer" }] } });
       result("c1", "the child's answer");

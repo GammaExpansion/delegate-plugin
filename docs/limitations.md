@@ -32,7 +32,8 @@ The short list is in the [README](../README.md#things-to-know). This is all of t
 - DeepSeek Harness is a developer preview that changes often, sometimes in ways that break its users. The plugin drives it by the interface its SDKs use and loads a small module of its own into it, so an update of it can stop the backend until the plugin follows. It was tested with 0.4.0-rc.1.
 - The harness has no way to stop a turn, so stopping a DeepSeek delegate ends its process. The conversation is kept and can be continued.
 - When it is used with DeepSeek's own API, the harness uploads the log of each session to DeepSeek unless told not to. The plugin turns that off for a delegate's turns. Your own sessions follow your own settings.
-- What was said about Grok's servers, its question tool and its subagents holds for DeepSeek too (`DELEGATE_DSH_BACKGROUND_WAIT_SEC`).
+- DeepSeek, too, is waited for when it ends its turn with work of its own still going on, up to 10 minutes after it was last at work (`DELEGATE_DSH_BACKGROUND_WAIT_SEC`), and is told that it cannot ask with its question tool.
+- DeepSeek's own subagents cannot ask for more than its permission gives: the harness refuses such a step there and then. You are not asked, and the report does not list it. DeepSeek itself can ask.
 - Where a provider lists more than 40 models, as OpenRouter does, `/delegate:models` shows its DeepSeek models alone. Any other id of it is taken as well.
 - Below `full-access`, Codex cannot commit inside a worktree: its sandbox does not include the main repository's `.git` directory. A worktree isolates files; it does not widen permissions.
 - agy's default model may not be available on every account or gateway; name one with `--model` if a task fails with "not found".

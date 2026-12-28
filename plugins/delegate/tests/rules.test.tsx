@@ -85,6 +85,14 @@ test('a task that asks for more than the mode gives is told apart from one that 
   const grok = askedFor('grok', grantFor('grok', 'auto'), null, 'disabled')
   expect(grok).toEqual({ grant: { ...grantFor('grok', 'auto'), sandbox: 'disabled' }, wider: true })
   if ('grant' in grok) expect(describe('grok', grok.grant)).toBe('auto, no sandbox')
+  // DeepSeek's options are its sandbox: naming the one an option has changes nothing, any other is an error.
+  const deepseek = grantFor('dsh', 'auto')
+  expect(deepseek).toEqual({ mode: 'auto', permission: 'workspace-write', approvals: 'decline', sandbox: null })
+  expect(askedFor('dsh', deepseek, null, 'enabled')).toEqual({ grant: deepseek, wider: false })
+  expect('error' in askedFor('dsh', deepseek, null, 'disabled')).toBe(true)
+  expect('error' in askedFor('dsh', deepseek, 'danger-full-access', 'enabled')).toBe(true)
+  expect(askedFor('dsh', deepseek, 'plan', null)).toEqual({ grant: { ...deepseek, permission: 'plan' }, wider: false })
+  expect(askedFor('dsh', deepseek, 'danger full access', 'disabled')).toEqual({ grant: { ...deepseek, permission: 'danger-full-access' }, wider: true })
   expect(askedFor('grok', grantFor('grok', 'bypassPermissions'), null, 'disabled')).toEqual({
     grant: { ...grantFor('grok', 'bypassPermissions'), sandbox: 'disabled' },
     wider: false,

@@ -1,5 +1,5 @@
 ---
-description: Check that Node and the Codex, Antigravity and Grok CLIs are ready for delegate
+description: Check that Node and the Codex, Antigravity, Grok and DeepSeek Harness CLIs are ready for delegate
 allowed-tools: mcp__delegate__setup
 ---
 

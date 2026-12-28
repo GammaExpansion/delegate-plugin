@@ -1,6 +1,6 @@
-// delegate: Codex, Antigravity and Grok as Claude Code subagents.
+// delegate: Codex, Antigravity, Grok and DeepSeek as Claude Code subagents.
 //
-// The agent types delegate:codex, delegate:agy and delegate:grok are ordinary subagents:
+// The agent types delegate:codex, delegate:agy, delegate:grok and delegate:dsh are ordinary subagents:
 // Claude starts them with the Agent tool, continues them with SendMessage, runs them in
 // the background or in a worktree, and stops them, all as it does any subagent. Their
 // model does none of the work. The model requests of their loops are answered here: the
@@ -118,7 +118,7 @@ const allowanceKey = (backend: Backend, sessionId: string) => `allowed:${backend
 const SHOWN_AT_MOST = 2000
 
 const MODELS_TOOL = [
-  'Lists the model ids and reasoning efforts that the delegate:codex (OpenAI Codex), delegate:agy (Google Antigravity) and delegate:grok (Grok Build) subagents accept.',
+  'Lists the model ids and reasoning efforts that the delegate:codex (OpenAI Codex), delegate:agy (Google Antigravity), delegate:grok (Grok Build) and delegate:dsh (DeepSeek Harness) subagents accept.',
   'Use it before picking a model for a delegate with --model on the first line of its prompt, before guessing an id, and before saying that a model does not exist.',
 ].join(' ')
 
@@ -796,7 +796,7 @@ export const register: Register = on => {
     // Code names with the plugin's prefix; they call this tool and the models tool.
     await $.tool.register({
       name: 'setup',
-      description: 'Checks that Node and the Codex, Antigravity and Grok CLIs are installed and signed in for the delegate plugin. Takes no arguments.',
+      description: 'Checks that Node and the Codex, Antigravity, Grok and DeepSeek Harness CLIs are installed and signed in for the delegate plugin. Takes no arguments.',
       inputSchema: { type: 'object', properties: {} },
     })
     await $.tool.register({

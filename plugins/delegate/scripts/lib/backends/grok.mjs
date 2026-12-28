@@ -9,6 +9,7 @@ import { execCommandSync } from "../command.mjs";
 import { StdioRpcClient, notImplemented } from "../rpc.mjs";
 import { clipHead, clipTail, oneLine } from "../text.mjs";
 import { choicesOf, toolText } from "./acp.mjs";
+import { backgroundWaitMs, waitOut } from "./background.mjs";
 import { CLIENT_INFO, addUsage, pickPermission, pickSandbox, refuseUnknownRequest, toUsage } from "./shared.mjs";
 
 // Grok's own permission modes, under the names it uses for them, and how each is asked for.
@@ -56,26 +57,6 @@ const relayWords = (words) => `The user did not allow this, and wrote:\n\n${word
 
 const FINISHED = new Set(["completed", "failed"]);
 const FLUSH_INTERVAL_MS = 4000;
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// Grok can end its turn with a command or a subagent of its own still at work. It is woken
-// when that ends, and takes another turn by itself. A message that comes just after the end
-// of a turn starts one as well. So a delegate's turn is over when Grok runs nothing any more
-// (`_x.ai/queue/changed` says what it runs) and nothing is left that could wake it.
-const TICK_MS = 100;
-/** How long Grok must have been quiet after such a further turn. */
-const SETTLE_MS = 1000;
-/** At most this long in all after the first turn has ended. */
-const BACKGROUND_MAX_MS = 2 * 60 * 60 * 1000;
-/**
- * How long a command may go on after Grok's latest turn has ended: 10 minutes, as in Grok's
- * own headless mode. Grok does not say which commands are servers, meant to run for good.
- */
-const backgroundWaitMs = () => {
-  const seconds = Number(process.env.DELEGATE_GROK_BACKGROUND_WAIT_SEC);
-  return (Number.isFinite(seconds) && seconds > 0 ? seconds : 10 * 60) * 1000;
-};
-
 /** An error from Grok in full: its message is often a bare "Invalid params". */
 function explain(error) {
   const detail = typeof error?.data === "string" ? error.data : error?.data?.message ?? error?.data?.detail;
@@ -493,34 +474,19 @@ export const grokBackend = {
       }
       usage ??= toUsage(outcome?._meta?.usage);
 
-      /** Waits out what Grok goes on with by itself. Resolves to a note when it was cut short. */
-      const settle = async () => {
-        const startedAt = Date.now();
-        const waitMs = backgroundWaitMs();
-        let waitingShown = false;
-        while (!cancelled && !stopWaiting && !failure) {
-          const now = Date.now();
-          if (running === null && !telling) {
-            if (!background.size) {
-              if (now - lastActivityAt >= SETTLE_MS) return null;
-            } else {
-              if (!waitingShown) {
-                waitingShown = true;
-                flush("message");
-                onEvent({ type: "note", text: `Grok ended its turn with work still going on; waiting for it: ${[...background.values()].join("; ")}` });
-              }
-              if (now - idleSince >= waitMs || now - startedAt >= BACKGROUND_MAX_MS) {
-                return `Grok had not finished this ${Math.round((now - idleSince) / 1000)}s after its last words, so it was stopped along with the turn: ${[...background.values()].join("; ")}`;
-              }
-            }
-          }
-          await sleep(TICK_MS);
-        }
-        return null;
-      };
       const notes = [];
       if (!cancelled && outcome?.stopReason === "end_turn" && (running !== null || telling || background.size)) {
-        const cutShort = await settle();
+        const cutShort = await waitOut({
+          product: "Grok",
+          waitMs: backgroundWaitMs("DELEGATE_GROK_BACKGROUND_WAIT_SEC"),
+          over: () => cancelled || stopWaiting || Boolean(failure),
+          // `_x.ai/queue/changed` says what Grok runs.
+          look: () => ({ busy: running !== null || telling > 0, left: [...background.values()], quietSince: lastActivityAt, idleSince }),
+          onWaiting: (left) => {
+            flush("message");
+            onEvent({ type: "note", text: `Grok ended its turn with work still going on; waiting for it: ${left.join("; ")}` });
+          }
+        });
         if (cutShort) notes.push(cutShort);
       }
       closed = true;

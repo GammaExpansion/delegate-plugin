@@ -8,6 +8,7 @@
 // checks a choice and returns it by its proper names; it throws on one the backend lacks.
 import { agyBackend } from "./agy.mjs";
 import { codexBackend } from "./codex.mjs";
+import { dshBackend } from "./dsh.mjs";
 import { grokBackend } from "./grok.mjs";
 
 /**
@@ -81,7 +82,8 @@ import { grokBackend } from "./grok.mjs";
 export const BACKENDS = {
   codex: codexBackend,
   agy: agyBackend,
-  grok: grokBackend
+  grok: grokBackend,
+  dsh: dshBackend
 };
 
 export function getBackend(name) {

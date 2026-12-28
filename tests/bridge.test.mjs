@@ -1,6 +1,6 @@
 // The bridge (plugins/delegate/scripts/bridge.mjs) against the
-// stand-ins for `codex app-server`, `agy acp` and `grok agent stdio`: one turn per process, events as JSON
-// lines, and answers and cancels through its control directory.
+// stand-ins for `codex app-server`, `agy acp`, `grok agent stdio` and `dsh --profile sdk`: one turn per
+// process, events as JSON lines, and answers and cancels through its control directory.
 // Run from the repository root with: node --test
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -17,6 +17,7 @@ const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "delegate-
 writeFakeBin(scratch, "codex", fileURLToPath(new URL("./fixtures/fake-codex.mjs", import.meta.url)));
 writeFakeBin(scratch, "agy", fileURLToPath(new URL("./fixtures/fake-agy.mjs", import.meta.url)));
 writeFakeBin(scratch, "grok", fileURLToPath(new URL("./fixtures/fake-grok.mjs", import.meta.url)));
+writeFakeBin(scratch, "dsh", fileURLToPath(new URL("./fixtures/fake-dsh.mjs", import.meta.url)));
 
 // The records of the turns these tests run go to a directory of their own.
 const STATE = { DELEGATE_STATE_DIR: path.join(scratch, "state") };
@@ -454,6 +455,21 @@ test("grok: a message sent while it works is passed on, and reported as told", a
   );
   assert.deepEqual(toldIds(events), [1]);
   assert.match(result.result.text, /Heard: skip the slow ones$/);
+});
+
+test("dsh: a request and a message go through the bridge, and the report has DeepSeek's name and permission", async () => {
+  const { result, events } = await runTurn(
+    { backend: "dsh", permission: "workspace-write", approvals: "ask" },
+    { env: { FAKE_DSH_SCENARIO: "ask" }, onEvent: (event, ctx) => event.type === "approval" && answer(ctx, event.id, { choice: "accept" }) }
+  );
+  assert.match(result.report, /^\[delegate\] DeepSeek Agent \(deepseek-flash\) · completed · \d+\.\ds · workspace-write · task-[a-z0-9]+\nsession: session-[0-9a-f-]{36}\n\nallowed-once$/);
+  assert.equal(events.filter((event) => event.type === "approval").length, 1);
+  const steered = await runTurn(
+    { backend: "dsh", permission: "read-only" },
+    { env: { FAKE_DSH_SCENARIO: "steer" }, onEvent: (event, ctx) => isProgress(event, "starting command") && tell(ctx, 1, "skip the slow ones") }
+  );
+  assert.deepEqual(toldIds(steered.events), [1]);
+  assert.match(steered.result.result.text, /Heard: skip the slow ones$/);
 });
 
 test("a turn is on record: status lists it and shows its log, result prints its answer, actions and usage", async () => {

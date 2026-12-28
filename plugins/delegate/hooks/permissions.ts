@@ -2,15 +2,17 @@
 // Each mode is matched to the backend option that comes closest, and to whether the
 // requests that option does not settle by itself are put to the user:
 //
-//   mode               Codex              Antigravity        Grok             a request beyond it
-//   plan               read-only          plan               plan             declined
-//   default            read-only          default            default          the user is asked
-//   acceptEdits        ask-for-approval   accept-edits       accept-edits     the user is asked
-//   auto               approve-for-me     auto               auto             declined (the backend's
-//                                                                             own reviewer stands in for
-//                                                                             Claude Code's classifier)
-//   bypassPermissions  full-access        skip-permissions   always-approve   (nothing is asked)
-//   dontAsk            read-only          default            default          declined
+//   mode               Codex             Antigravity       Grok            DeepSeek            a request beyond it
+//   plan               read-only         plan              plan            plan                declined
+//   default            read-only         default           default         read-only           the user is asked
+//   acceptEdits        ask-for-approval  accept-edits      accept-edits    workspace-write     the user is asked
+//   auto               approve-for-me    auto              auto            workspace-write     declined
+//   bypassPermissions  full-access       skip-permissions  always-approve  danger-full-access  (nothing is asked)
+//   dontAsk            read-only         default           default         read-only           declined
+//
+// In auto mode the backend's own reviewer stands in for Claude Code's classifier. DeepSeek
+// Harness has one only as an experiment, which runs what it lets through with no sandbox, so
+// there its sandbox stands in instead.
 //
 // A mode this table does not know is taken as default. Where agy does not offer its auto
 // mode, the backend runs the turn with accept-edits and says so in the report.
@@ -22,18 +24,18 @@
 
 import { PRODUCT } from './agents'
 
-export type Backend = 'codex' | 'agy' | 'grok'
+export type Backend = 'codex' | 'agy' | 'grok' | 'dsh'
 export type Approvals = 'ask' | 'decline'
 
 type Row = Record<Backend, string> & { approvals: Approvals }
 
 const MODES: Record<string, Row> = {
-  plan: { codex: 'read-only', agy: 'plan', grok: 'plan', approvals: 'decline' },
-  default: { codex: 'read-only', agy: 'default', grok: 'default', approvals: 'ask' },
-  acceptEdits: { codex: 'ask-for-approval', agy: 'accept-edits', grok: 'accept-edits', approvals: 'ask' },
-  auto: { codex: 'approve-for-me', agy: 'auto', grok: 'auto', approvals: 'decline' },
-  bypassPermissions: { codex: 'full-access', agy: 'skip-permissions', grok: 'always-approve', approvals: 'decline' },
-  dontAsk: { codex: 'read-only', agy: 'default', grok: 'default', approvals: 'decline' },
+  plan: { codex: 'read-only', agy: 'plan', grok: 'plan', dsh: 'plan', approvals: 'decline' },
+  default: { codex: 'read-only', agy: 'default', grok: 'default', dsh: 'read-only', approvals: 'ask' },
+  acceptEdits: { codex: 'ask-for-approval', agy: 'accept-edits', grok: 'accept-edits', dsh: 'workspace-write', approvals: 'ask' },
+  auto: { codex: 'approve-for-me', agy: 'auto', grok: 'auto', dsh: 'workspace-write', approvals: 'decline' },
+  bypassPermissions: { codex: 'full-access', agy: 'skip-permissions', grok: 'always-approve', dsh: 'danger-full-access', approvals: 'decline' },
+  dontAsk: { codex: 'read-only', agy: 'default', grok: 'default', dsh: 'read-only', approvals: 'decline' },
 }
 
 export type Grant = {
@@ -50,16 +52,17 @@ export type Sandbox = 'enabled' | 'disabled' | null
 
 export function grantFor(backend: Backend, mode: string | undefined): Grant {
   const known = mode !== undefined && Object.hasOwn(MODES, mode) ? mode : 'default'
-  const row = MODES[known] ?? { codex: 'read-only', agy: 'default', grok: 'default', approvals: 'ask' }
+  const row = MODES[known] ?? { codex: 'read-only', agy: 'default', grok: 'default', dsh: 'read-only', approvals: 'ask' }
   return { mode: known, permission: row[backend], approvals: row.approvals, sandbox: null }
 }
 
-// Each backend's options, from the one that may do least. agy's and Grok's plan and default
-// rank alike: neither edits nor runs a command that changes something without asking.
+// Each backend's options, from the one that may do least. Plan ranks with the next one:
+// neither edits nor runs a command that changes something without asking.
 const RANK: Record<Backend, Record<string, number>> = {
   codex: { 'read-only': 0, 'ask-for-approval': 1, 'approve-for-me': 2, 'full-access': 3 },
   agy: { plan: 0, default: 0, 'accept-edits': 1, auto: 2, 'skip-permissions': 3 },
   grok: { plan: 0, default: 0, 'accept-edits': 1, auto: 2, 'always-approve': 3 },
+  dsh: { plan: 0, 'read-only': 0, 'workspace-write': 1, 'danger-full-access': 3 },
 }
 
 const optionsOf = (backend: Backend): string[] => Object.keys(RANK[backend])
@@ -73,7 +76,7 @@ function unsandboxed(backend: Backend, permission: string, sandbox: Sandbox): bo
   if (backend === 'agy') return sandbox !== 'enabled'
   if (sandbox === 'disabled') return true
   if (sandbox === 'enabled') return false
-  return permission === 'full-access' || permission === 'always-approve'
+  return permission === 'full-access' || permission === 'always-approve' || permission === 'danger-full-access'
 }
 
 /** "full-access, no sandbox", "approve-for-me", "auto, sandbox": a grant in a few words. */
@@ -121,6 +124,12 @@ export function askedFor(backend: Backend, base: Grant, permission: string | nul
   }
   if (backend === 'agy' && option === 'auto' && box === 'disabled') {
     return { error: "Antigravity's auto runs its commands in agy's sandbox, so it cannot run with --sandbox disabled. Pick another --permission." }
+  }
+  if (backend === 'dsh' && box !== null) {
+    // Each of its options is a sandbox, or none. Naming what the option has anyway changes nothing.
+    const has = unsandboxed(backend, option, null) ? 'disabled' : 'enabled'
+    if (box !== has) return { error: `DeepSeek's ${option} runs with its sandbox ${has}, which --sandbox cannot change. Pick another --permission: only danger-full-access has no sandbox.` }
+    box = null
   }
   const rank = RANK[backend]
   const wider =

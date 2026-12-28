@@ -1,6 +1,6 @@
 // Newline-delimited JSON-RPC over a child process's stdio.
-// Shared by every backend: `codex app-server`, `agy acp` and `grok agent stdio` speak the
-// same framing.
+// Shared by every backend: `codex app-server`, `agy acp`, `grok agent stdio`
+// and `dsh --profile sdk` speak the same framing.
 import { spawn } from "node:child_process";
 import { resolveCommand } from "./command.mjs";
 import fs from "node:fs";
@@ -28,13 +28,15 @@ export class StdioRpcClient {
    * @param {string} options.command            Executable to spawn.
    * @param {string[]} [options.args]
    * @param {string} [options.cwd]
+   * @param {Record<string, string>} [options.env]  Added to this process's own environment.
    * @param {boolean} [options.includeJsonRpcField]  Add `"jsonrpc":"2.0"` to outgoing messages (ACP wants it).
    * @param {string | null} [options.traceFile]  Write every message sent and received to this file, one JSON object per line.
    */
-  constructor({ command, args = [], cwd, includeJsonRpcField = false, traceFile = null }) {
+  constructor({ command, args = [], cwd, env = {}, includeJsonRpcField = false, traceFile = null }) {
     this.command = command;
     this.args = args;
     this.cwd = cwd;
+    this.env = env;
     this.includeJsonRpcField = includeJsonRpcField;
     this.traceFile = traceFile;
     this.nextId = 1;
@@ -61,6 +63,7 @@ export class StdioRpcClient {
     const resolved = resolveCommand(this.command, this.args);
     this.child = spawn(resolved.command, resolved.args, {
       cwd: this.cwd,
+      env: { ...process.env, ...this.env },
       stdio: ["pipe", "pipe", "pipe"],
       shell: resolved.shell ?? false,
       windowsHide: true

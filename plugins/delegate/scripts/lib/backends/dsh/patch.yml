@@ -1,0 +1,11 @@
+# What every delegate turn adds to DeepSeek Harness's own `sdk` profile (`--patch`).
+
+# With DeepSeek's own API the harness uploads the log of the session along with each
+# request, unless told not to. A delegate's work is somebody's code, so it is told not to.
+- id: session-log-deepseek
+  config:
+    enabled: false
+
+- insert:
+    - id: delegate
+      name: ./addon.mjs

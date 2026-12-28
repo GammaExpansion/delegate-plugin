@@ -4,7 +4,7 @@ The setup check, options, conversations, reports and records behind the [README]
 
 ## Setup
 
-`/delegate:setup` checks Node and the three CLIs, and says for each whether it is ready and what to do if it is not. `ready (custom provider)` means that Codex runs on a model provider of your own, set up in `~/.codex/config.toml`, with no OpenAI login needed.
+`/delegate:setup` checks Node and the four CLIs, and says for each whether it is ready and what to do if it is not. `ready (custom provider)` means that Codex runs on a model provider of your own, set up in `~/.codex/config.toml`, with no OpenAI login needed.
 
 ## Options
 
@@ -13,12 +13,14 @@ A prompt may carry options on its first line, before the task. Claude writes the
 | Option                             | Effect                                                                                         |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `--model <id>`                     | The model. `/delegate:models` lists the ids. Left out, the backend's default; a continued conversation keeps its model. |
-| `--effort <level>`                 | Codex's or Grok's reasoning effort, where the model has one. An Antigravity id carries its thinking level, as in `gemini-4-argon-high`. |
+| `--effort <level>`                 | Codex's, Grok's or DeepSeek's reasoning effort, where the model has one. An Antigravity id carries its thinking level, as in `gemini-4-argon-high`. |
 | `--permission <option>`            | Another permission option than the mode gives, for this turn. See [Asking for more or less](permissions.md#asking-for-more-or-less). |
 | `--sandbox enabled` or `disabled`  | Another sandbox than the option has, for this turn.                                            |
 | `--resume <session id>`            | Continue a backend session by its id, from a new subagent. See [Conversations](#conversations). |
 
 An option on the first line that is not in this table is an error, and nothing is started: a misspelt option, or one from an earlier version such as `--brief-file`, is not handed to the delegate as part of its task.
+
+DeepSeek Harness can run models of several providers. An id by itself, such as `deepseek-v4-pro`, is one of the provider set as its default; one of another provider starts with that provider, as in `openrouter/deepseek/deepseek-v4-pro`. The default is what `agent-default-model` says in `~/.dsh/cordis.patch.yml`, and a provider is turned on there too. What you pick in its web app is kept for the web app alone; only your login and API keys are shared.
 
 `--worktree` on `/delegate:run` is for Claude: it starts the subagent with Claude Code's worktree isolation.
 

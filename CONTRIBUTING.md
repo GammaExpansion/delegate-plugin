@@ -22,7 +22,7 @@ node --test
 claude plugin test plugins/delegate
 ```
 
-`node --test` runs the bridge and the backends against stand-ins for `codex app-server`, `agy acp` and `grok agent stdio` (`tests/fixtures/`), so it needs none of the CLIs. `claude plugin test` runs the mod's own tests. The behaviour of the real backends, and of the hooks inside Claude Code, was checked by hand.
+`node --test` runs the bridge and the backends against stand-ins for `codex app-server`, `agy acp`, `grok agent stdio` and `dsh --profile sdk` (`tests/fixtures/`), so it needs none of the CLIs. `claude plugin test` runs the mod's own tests. The behaviour of the real backends, and of the hooks inside Claude Code, was checked by hand.
 
 ## Adding a backend
 

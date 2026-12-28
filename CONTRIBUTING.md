@@ -10,7 +10,7 @@ claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 
 ## The two READMEs
 
-`README.zh-CN.md` is a translation of `README.md`, and the pictures in `docs/media/` with `zh-CN` in their names are translations of the ones without. A change to one goes into the other as well. The title at the top is a picture (`hero-dark` and `hero-light`, for GitHub's two themes) with its words drawn as outlines, so its `alt` text in the README has to say the same. The rest of the documentation is in English only.
+`README.zh-CN.md` is a translation of `README.md`, and the pictures in `docs/media/` with `zh-CN` in their names are translations of the ones without. A change to one goes into the other as well. The title and the demo at the top are pictures (`hero-dark`, `hero-light`, `demo-dark` and `demo-light`, for GitHub's two themes) with their words drawn as outlines, so the `alt` text in the README has to say what they show. The demo plays once and stops at its last frame, which is also what a browser that asks for less motion shows. The rest of the documentation is in English only.
 
 ## Tests
 

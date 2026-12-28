@@ -157,8 +157,8 @@ function reasonOf(reason) {
 
 /** How a command ended, by the marks the harness puts under its output. There is none for exit code 0. */
 function endOf(output) {
-  const [, broken, code] = /(\[(?:killed by signal|timed out|stopped)[^\]\n]*\]\n?)?(?:\[exit code: (-?\d+)\])?\s*$/.exec(output) ?? [];
-  if (broken) return { status: "failed", ...(code === undefined ? {} : { exitCode: Number(code) }) };
+  const [, broken, code] = /(\[(?:killed by signal|timed out|stopped)[^\]\n]*\]\n?)?(?:\[exit code: (-?\d+|null)\])?\s*$/.exec(output) ?? [];
+  if (broken || code === "null") return { status: "failed", ...(/\d/.test(code ?? "") ? { exitCode: Number(code) } : {}) };
   return { status: "completed", exitCode: Number(code ?? 0) };
 }
 

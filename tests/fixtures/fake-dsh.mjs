@@ -139,6 +139,8 @@ async function onPrompt(text) {
     case "killed":
       call("c1", "bash", { command: "npm test" });
       result("c1", "1 passed\n[killed by signal: SIGKILL]");
+      call("c2", "bash", { command: "npm run slow" });
+      result("c2", "(no output)\n[timed out after 5ms]\n[exit code: null]");
       says("It was killed.");
       return end();
     case "quick":

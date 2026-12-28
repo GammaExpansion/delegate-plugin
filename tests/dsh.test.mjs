@@ -138,7 +138,10 @@ test("a command is reported once, with its output and exit code", async () => {
 });
 
 test("a command that was killed did not succeed, and one that ended at once is reported as it ended", async () => {
-  assert.deepEqual((await runScenario("killed")).result.actions, [{ kind: "command", title: "npm test", status: "failed" }]);
+  assert.deepEqual((await runScenario("killed")).result.actions, [
+    { kind: "command", title: "npm test", status: "failed" },
+    { kind: "command", title: "npm run slow", status: "failed" }
+  ]);
   const { result, events } = await runScenario("quick");
   assert.deepEqual(result.actions, [{ kind: "command", title: "npm test", status: "failed", exitCode: 2 }]);
   assert.equal(events.filter((event) => event.type === "action").length, 1);

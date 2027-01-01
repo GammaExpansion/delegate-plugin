@@ -1,5 +1,6 @@
 <p align="center">
   <picture>
+    <source media="(max-width: 600px)" srcset="docs/media/hero-mobile.zh-CN.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.zh-CN.svg">
     <img src="docs/media/hero-light.zh-CN.svg" width="840" alt="delegate — 把其他编程 agent 当成 Claude Code 原生子代理来用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，Codex 写代码，Antigravity 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
   </picture>
@@ -12,7 +13,14 @@
 <p align="center">
   <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Antigravity 作为 Claude Code 的子代理，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">
 </p>
-<p align="center"><sub>来自真实运行记录 · <a href="docs/demo.zh-CN.md">看动图</a></sub></p>
+<details>
+<summary><b>桌面版</b></summary>
+<br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/demo-desktop-dark.zh-CN.svg">
+  <img src="docs/media/demo-desktop-light.zh-CN.svg" width="1280" alt="Claude Code 桌面版。Codex 和 Antigravity 作为子代理，在后台各自检查同一个文件，对话旁边的面板里能看到它们。中途用户让 Codex 把 signOut() 也查一下，这条消息随后出现在 Codex 自己的界面里。最后 Claude 用表格对比两份报告。">
+</picture>
+</details>
 
 Claude 写好任务说明，等 agent 做完再看报告。读代码、跑测试、调试，走的都是 agent 自己的账号，中间不经过 Claude 模型。
 

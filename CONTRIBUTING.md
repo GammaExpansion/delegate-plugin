@@ -10,7 +10,7 @@ claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 
 ## The two READMEs
 
-`README.zh-CN.md` is a translation of `README.md`, `docs/demo.zh-CN.md` of `docs/demo.md`, and the pictures in `docs/media/` with `zh-CN` in their names are translations of the ones without. A change to one goes into the other as well. The title at the top is a picture (`hero-dark` and `hero-light`, for GitHub's two themes) with its words drawn as outlines, so its `alt` text in the README has to say the same. Each of the two has a ground in the colour of its theme's page: GitHub can show the one of the other theme for a while, as when the theme is changed in an open page, and its words have to stay readable then. The rest of the documentation is in English only.
+`README.zh-CN.md` is a translation of `README.md`, `docs/demo.zh-CN.md` of `docs/demo.md`, and the pictures in `docs/media/` with `zh-CN` in their names are translations of the ones without. A change to one goes into the other as well. The title at the top is a picture (`hero-dark` and `hero-light`, for GitHub's two themes) with its words drawn as outlines, so its `alt` text in the README has to say the same. Each of the two has a ground in the colour of its theme's page: GitHub can show the one of the other theme for a while, as when the theme is changed in an open page, and its words have to stay readable then. Phones get a third one, `hero-mobile`, with the same words in larger type. It takes its colours from the theme by itself, and its `<source>` must not name a colour scheme: GitHub rewrites the ones that do for readers who have fixed their theme, and the phone's picture would then show on their computers too. The rest of the documentation is in English only.
 
 ## Tests
 

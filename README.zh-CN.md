@@ -27,7 +27,7 @@
 <p align="center">
   <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Antigravity 作为 Claude Code 的子代理，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">
 </p>
-<p align="center"><sub>同一次运行（略有删改），对话译自英文。</sub></p>
+<p align="center"><sub>同一次运行，同样重绘并加速。对话译自英文。</sub></p>
 </details>
 
 Claude 写好任务说明，等 agent 做完再看报告。读代码、跑测试、调试，走的都是 agent 自己的账号，中间不经过 Claude 模型。

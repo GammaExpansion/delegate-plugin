@@ -27,7 +27,7 @@
 <p align="center">
   <img src="docs/media/demo.svg" width="800" alt="Codex and Antigravity review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and they differ on two other findings.">
 </p>
-<p align="center"><sub>The same run, lightly edited.</sub></p>
+<p align="center"><sub>The same run, redrawn and sped up.</sub></p>
 </details>
 
 The other agent does the reading, testing, and debugging through its own account. Claude writes the brief and reads the report, and no Claude model sits in between while it works.

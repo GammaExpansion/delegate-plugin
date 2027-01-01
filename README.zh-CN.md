@@ -12,7 +12,7 @@
 <p align="center">
   <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Antigravity 作为 Claude Code 的子代理，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">
 </p>
-<p align="center"><sub>来自真实运行记录（略有删改），对话译自英文。</sub></p>
+<p align="center"><sub>来自真实运行记录 · <a href="docs/demo.zh-CN.md">看动图</a></sub></p>
 
 Claude 写好任务说明，等 agent 做完再看报告。读代码、跑测试、调试，走的都是 agent 自己的账号，中间不经过 Claude 模型。
 
@@ -71,7 +71,7 @@ delegate 会记住整段对话。在同一个 session 里可以接着追问：
 
 换了 session 也能接着问上周帮你看代码的那个 agent。用 `--resume <id>`，ID 就在报告的 `session:` 那一行。
 
-想指定模型，加一句“用 gemini-4-neon-high”就行。`/delegate:models` 会列出各个 CLI 能用的模型。习惯敲命令的话，可以直接用 `/delegate:run codex <task>`。所有选项见 [docs/usage.md](docs/usage.md)。`docs/` 下的文档只有英文版。
+想指定模型，加一句“用 gemini-4-neon-high”就行。`/delegate:models` 会列出各个 CLI 能用的模型。习惯敲命令的话，可以直接用 `/delegate:run codex <task>`。所有选项见 [docs/usage.md](docs/usage.md)。除了动图页，`docs/` 下的文档只有英文版。
 
 ## 安装
 

@@ -1,5 +1,6 @@
 <p align="center">
   <picture>
+    <source media="(max-width: 600px)" srcset="docs/media/hero-mobile.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.svg">
     <img src="docs/media/hero-light.svg" width="840" alt="delegate — Run your coding agents as native Claude Code subagents. Stay in Claude Code. Put your other subscriptions to work. Claude plans, Codex builds, Antigravity reviews. Or hand them the same problem and see where they disagree.">
   </picture>

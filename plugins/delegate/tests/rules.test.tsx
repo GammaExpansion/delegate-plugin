@@ -147,9 +147,13 @@ test('a message typed to a delegate is taken out of what Claude Code writes arou
   expect(deliveredText(typed('Look for <system-reminder> in x.ts'))).toBe('Look for <system-reminder> in x.ts')
 })
 
-test('what Claude says to a delegate is shown as a quote with its name', async () => {
-  expect(saidByClaude('Look at x.ts too.\n')).toBe('> **Claude:** Look at x.ts too.')
-  expect(saidByClaude('Two things:\n\n- one\n- two')).toBe('> **Claude:** Two things:\n>\n> - one\n> - two')
+test('what Claude says to a delegate is shown with its name as a tag', async () => {
+  expect(saidByClaude('Look at x.ts too.\n')).toBe('`Claude` Look at x.ts too.')
+  expect(saidByClaude('Two things:\n\n- one\n- two')).toBe('`Claude` Two things:\n\n- one\n- two')
+  // A list, a heading or a code block keeps a line of its own.
+  expect(saidByClaude('- one\n- two')).toBe('`Claude`\n\n- one\n- two')
+  expect(saidByClaude('2. two')).toBe('`Claude`\n\n2. two')
+  expect(saidByClaude('--model x')).toBe('`Claude` --model x')
 })
 
 test('a long report is handed back as a notice that says where it is, a short one as it is', async () => {

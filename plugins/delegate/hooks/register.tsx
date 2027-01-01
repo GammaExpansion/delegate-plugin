@@ -852,7 +852,7 @@ export const register: Register = on => {
   // starts a turn does not come this way: the turn reads that one itself.
   // Claude Code keeps what Claude says to a subagent out of that subagent's own view, where
   // what a person types stands as typed. So it is shown there among the delegate's words,
-  // as a quote.
+  // under Claude's name.
   on('session.receive', async ($, e, next) => {
     const received = await next(e)
     const run = e.agentId === undefined ? undefined : runs.get(e.agentId)

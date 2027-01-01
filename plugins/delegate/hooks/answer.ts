@@ -134,13 +134,14 @@ export function deliveredText(row: string): string {
     .trim()
 }
 
+/** A line that Markdown reads as the start of a block: nothing can stand before it. */
+const STARTS_BLOCK = /^(?:[-*+]\s|[>|]|#{1,6}\s|\d+[.)]\s|```|~~~)/
+
 /**
- * What Claude said to a delegate, as the subagent's own view shows it: as a quote with
- * Claude's name on it, since the delegate's words stand there too.
+ * What Claude said to a delegate, as the subagent's own view shows it: with Claude's name
+ * on it as a tag, since the delegate's words stand there too.
  */
 export function saidByClaude(text: string): string {
-  return `**Claude:** ${text.trim()}`
-    .split('\n')
-    .map(line => `> ${line}`.trimEnd())
-    .join('\n')
+  const said = text.trim()
+  return `\`Claude\`${STARTS_BLOCK.test(said) ? '\n\n' : ' '}${said}`
 }

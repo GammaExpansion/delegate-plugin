@@ -2,7 +2,7 @@
   <picture>
     <source media="(max-width: 600px)" srcset="docs/media/hero-mobile.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.svg">
-    <img src="docs/media/hero-light.svg" width="840" alt="delegate — Run your coding agents as native Claude Code subagents. Stay in Claude Code. Put your other subscriptions to work. Claude plans, Codex builds, Antigravity reviews. Or hand them the same problem and see where they disagree.">
+    <img src="docs/media/hero-light.svg" width="840" alt="delegate — Run your coding agents as native Claude Code subagents. Stay in Claude Code. Put your other subscriptions to work. Claude plans, DeepSeek builds, Codex reviews. Or hand them the same problem and see where they disagree.">
   </picture>
 </p>
 <p align="center">Runs <b>Codex</b> · <b>Antigravity</b> · <b>Grok</b>&nbsp;·&nbsp;<b>DeepSeek&nbsp;Harness</b></p>
@@ -39,6 +39,15 @@ Every delegate is a native subagent: watch it work, [change its mind halfway](#c
 ## Recipes
 
 Ask in plain language, and Claude picks the subagent.
+
+### Let DeepSeek do the legwork
+
+```text
+Plan how to add retries to src/api.ts, then have DeepSeek build it in its own worktree.
+Review its diff before you show it to me.
+```
+
+Your conversation stays with Claude, which makes the plan and has the last look. Reading the code, writing it and running the tests all go through your DeepSeek account. Codex, Gemini or Grok can take the job just as well.
 
 ### Put two reviewers on the same diff
 

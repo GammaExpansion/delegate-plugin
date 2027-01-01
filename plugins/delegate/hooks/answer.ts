@@ -134,30 +134,54 @@ export function deliveredText(row: string): string {
     .trim()
 }
 
+const FROM_CLAUDE = '↳ **Claude:**'
+
 /** A line that Markdown reads as the start of a block: nothing can stand before it. */
 const STARTS_BLOCK = /^(?:[-*+]\s|[>|]|#{1,6}\s|\d+[.)]\s|```|~~~)/
 
-const FROM_CLAUDE = '↳ **Claude:**'
+/** Text on the right: Markdown has no words for that but a table whose only column is aligned right. */
+function onTheRight(text: string): string {
+  const cell = text
+    .trim()
+    .replaceAll(/\\?\|/g, '\\|')
+    .replaceAll(/[^\S\n]*\n[^\S\n]*/g, '\n')
+    .replaceAll(/\n{2,}/g, '<br><br>')
+    .replaceAll('\n', '<br>')
+  return `| |\n|---:|\n| ${cell} |`
+}
 
-/** What a table's cell cannot hold: a code block, or another table. */
-const NOT_IN_CELL = /^\s*(?:```|~~~|\|)/m
-const ON_THE_RIGHT_AT_MOST = { length: 300, lines: 6 }
+/** A text cut where a code block or a table begins or ends, which no table's cell can hold. */
+function cutAtBlocks(text: string): { text: string; isBlock: boolean }[] {
+  const pieces: { text: string; isBlock: boolean }[] = []
+  let fence = ''
+  for (const line of text.split('\n')) {
+    const mark = /^\s*(`{3,}|~{3,})/.exec(line)?.[1] ?? ''
+    const isBlock = fence !== '' || mark !== '' || /^\s*\|/.test(line)
+    if (fence === '') fence = mark
+    else if (mark.startsWith(fence) && line.trim() === mark) fence = ''
+    const last = pieces.at(-1)
+    if (last?.isBlock === isBlock) last.text += `\n${line}`
+    else pieces.push({ text: line, isBlock })
+  }
+  // Left open, a code block would take in whatever is said next.
+  const last = pieces.at(-1)
+  if (fence !== '' && last !== undefined) last.text += `\n${fence}`
+  return pieces.filter(piece => piece.text.trim() !== '')
+}
 
 /**
  * What Claude said to a delegate, as the subagent's own view shows it: under Claude's
- * name, since the delegate's words stand there too. Where that view is an app's,
- * a short message stands on the right, as what a person typed does in a chat. Markdown has
- * no words for that but a table whose only column is aligned right. A terminal would draw
- * the table's frame, and a long text is hard to read that way, so those stay on the left.
+ * name, since the delegate's words stand there too. Where that view is an app's, it stands
+ * on the right, as what a person typed does in a chat, with its code blocks and tables as
+ * they are, across the whole width. A terminal would draw the frame of the table that
+ * takes, so there it stays on the left.
  */
 export function saidByClaude(text: string, inApp: boolean): string {
   const said = text.trim()
-  const lines = said.split('\n').flatMap(line => (line.trim() === '' ? [] : [line.trim()]))
-  const isShort = said.length <= ON_THE_RIGHT_AT_MOST.length && lines.length <= ON_THE_RIGHT_AT_MOST.lines
-  if (inApp && isShort && !NOT_IN_CELL.test(said)) {
-    return `| |\n|---:|\n| ${FROM_CLAUDE} ${lines.join('<br>').replaceAll(/\\?\|/g, '\\|')} |`
-  }
-  return `${FROM_CLAUDE}${STARTS_BLOCK.test(said) ? '\n\n' : ' '}${said}`
+  if (!inApp) return `${FROM_CLAUDE}${STARTS_BLOCK.test(said) ? '\n\n' : ' '}${said}`
+  const pieces = cutAtBlocks(said)
+  const named = pieces[0]?.isBlock === false ? [{ ...pieces[0], text: `${FROM_CLAUDE} ${pieces[0].text}` }, ...pieces.slice(1)] : [{ text: FROM_CLAUDE, isBlock: false }, ...pieces]
+  return named.map(piece => (piece.isBlock ? piece.text : onTheRight(piece.text))).join('\n\n')
 }
 
 /**

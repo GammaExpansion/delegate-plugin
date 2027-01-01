@@ -156,14 +156,20 @@ test('what Claude says to a delegate is shown under its name', async () => {
   expect(saidByClaude('--model x', false)).toBe('↳ **Claude:** --model x')
 })
 
-test('in an app, a short message from Claude stands on the right', async () => {
-  expect(saidByClaude('Look at x.ts too.\n', true)).toBe('| |\n|---:|\n| ↳ **Claude:** Look at x.ts too. |')
-  expect(saidByClaude('Two things:\n\n- one\n- a | b', true)).toBe('| |\n|---:|\n| ↳ **Claude:** Two things:<br>- one<br>- a \\| b |')
-  expect(saidByClaude('run `a \\| b`', true)).toBe('| |\n|---:|\n| ↳ **Claude:** run `a \\| b` |')
-  // A long one, and what a cell cannot hold, stay on the left.
-  const long = 'word '.repeat(80).trim()
-  expect(saidByClaude(long, true)).toBe(`↳ **Claude:** ${long}`)
-  expect(saidByClaude('Run:\n```\nls\n```', true)).toBe('↳ **Claude:** Run:\n```\nls\n```')
+test('in an app, a message from Claude stands on the right, around its code blocks and tables', async () => {
+  const right = (text: string) => `| |\n|---:|\n| ${text} |`
+  expect(saidByClaude('Look at x.ts too.\n', true)).toBe(right('↳ **Claude:** Look at x.ts too.'))
+  expect(saidByClaude('Two things:\n\n- one\n  - a | b', true)).toBe(right('↳ **Claude:** Two things:<br><br>- one<br>- a \\| b'))
+  expect(saidByClaude('run `a \\| b`', true)).toBe(right('↳ **Claude:** run `a \\| b`'))
+  const long = 'word '.repeat(200).trim()
+  expect(saidByClaude(long, true)).toBe(right(`↳ **Claude:** ${long}`))
+  expect(saidByClaude('Run:\n\n```sh\nls | wc\n\n  cd x\n```\n\nThen say why.', true)).toBe(
+    `${right('↳ **Claude:** Run:')}\n\n\`\`\`sh\nls | wc\n\n  cd x\n\`\`\`\n\n${right('Then say why.')}`,
+  )
+  expect(saidByClaude('| a |\n|---|\n| b |', true)).toBe(`${right('↳ **Claude:**')}\n\n| a |\n|---|\n| b |`)
+  // A longer fence holds a shorter one, and one left open is closed.
+  expect(saidByClaude('````\n```\nx\n```\n````', true)).toBe(`${right('↳ **Claude:**')}\n\n\`\`\`\`\n\`\`\`\nx\n\`\`\`\n\`\`\`\``)
+  expect(saidByClaude('See:\n```\nx', true)).toBe(`${right('↳ **Claude:** See:')}\n\n\`\`\`\nx\n\`\`\``)
 })
 
 test('only a terminal keeps messages from Claude on the left', async () => {

@@ -10,7 +10,7 @@ claude --plugin-dir /path/to/delegate-plugin/plugins/delegate
 
 ## The two READMEs
 
-`README.zh-CN.md` is a translation of `README.md`, and the pictures in `docs/media/` with `zh-CN` in their names are translations of the ones without. A change to one goes into the other as well. The title at the top is a picture (`hero-dark` and `hero-light`, for GitHub's two themes) with its words drawn as outlines, so its `alt` text in the README has to say the same. The rest of the documentation is in English only.
+`README.zh-CN.md` is a translation of `README.md`, and the pictures in `docs/media/` with `zh-CN` in their names are translations of the ones without. A change to one goes into the other as well. The title at the top is a picture (`hero-dark` and `hero-light`, for GitHub's two themes) with its words drawn as outlines, so its `alt` text in the README has to say the same. Each of the two has a ground in the colour of its theme's page: GitHub can show the one of the other theme for a while, as when the theme is changed in an open page, and its words have to stay readable then. The rest of the documentation is in English only.
 
 ## Tests
 

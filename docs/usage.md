@@ -36,7 +36,7 @@ Every report prints the backend's own id for the conversation, as `session: <id>
 
 A message sent to a delegate that is still working goes into the turn it is running. There are two ways to send one:
 
-- Tell Claude: "tell Codex to leave the tests alone". Claude sends it on with SendMessage, and it arrives within seconds. The subagent's view shows it with the tag `Claude`.
+- Tell Claude: "tell Codex to leave the tests alone". Claude sends it on with SendMessage, and it arrives within seconds. The subagent's view shows it as "↳ **Claude:** …".
 - Open the subagent and type to it yourself. Claude Code delivers that when the row in progress ends: seconds in a young turn, up to about a minute in a long one, and a minute and a half while the delegate shows nothing new.
 
 The delegate finishes the step it is on and goes on from what you said. If it answers you on the way, its answer stands in the subagent as text. A row's title shows that it has been told:

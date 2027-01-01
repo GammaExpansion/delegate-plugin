@@ -9,7 +9,15 @@
   <a href="#安装"><b>安装</b></a> · <a href="#常见用法">常见用法</a> · <a href="docs/usage.md">文档</a> · <a href="README.md">English</a> · 简体中文
 </p>
 
-<details open>
+<details name="demo">
+<summary><b>终端</b></summary>
+<br>
+<p align="center">
+  <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Antigravity 作为 Claude Code 的子代理，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">
+</p>
+<p align="center"><sub>来自真实运行记录</sub></p>
+</details>
+<details name="demo" open>
 <summary><b>桌面版</b></summary>
 <br>
 <p align="center">
@@ -17,15 +25,6 @@
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/demo-desktop-dark.zh-CN.svg">
     <img src="docs/media/demo-desktop-light.zh-CN.svg" width="1280" alt="Claude Code 桌面版。Codex 和 Antigravity 作为子代理，在后台各自检查同一个文件，对话旁边的面板里能看到它们。中途用户让 Codex 把 signOut() 也查一下，这条消息随后出现在 Codex 自己的界面里。最后 Claude 用表格对比两份报告。">
   </picture>
-</p>
-<p align="center"><sub>来自真实运行记录</sub></p>
-</details>
-
-<details>
-<summary><b>终端</b></summary>
-<br>
-<p align="center">
-  <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Antigravity 作为 Claude Code 的子代理，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">
 </p>
 <p align="center"><sub>来自真实运行记录</sub></p>
 </details>

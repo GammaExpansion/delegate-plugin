@@ -148,12 +148,22 @@ test('a message typed to a delegate is taken out of what Claude Code writes arou
 })
 
 test('what Claude says to a delegate is shown with its name as a tag', async () => {
-  expect(saidByClaude('Look at x.ts too.\n')).toBe('`Claude` Look at x.ts too.')
-  expect(saidByClaude('Two things:\n\n- one\n- two')).toBe('`Claude` Two things:\n\n- one\n- two')
+  expect(saidByClaude('Look at x.ts too.\n', false)).toBe('`Claude` Look at x.ts too.')
+  expect(saidByClaude('Two things:\n\n- one\n- two', false)).toBe('`Claude` Two things:\n\n- one\n- two')
   // A list, a heading or a code block keeps a line of its own.
-  expect(saidByClaude('- one\n- two')).toBe('`Claude`\n\n- one\n- two')
-  expect(saidByClaude('2. two')).toBe('`Claude`\n\n2. two')
-  expect(saidByClaude('--model x')).toBe('`Claude` --model x')
+  expect(saidByClaude('- one\n- two', false)).toBe('`Claude`\n\n- one\n- two')
+  expect(saidByClaude('2. two', false)).toBe('`Claude`\n\n2. two')
+  expect(saidByClaude('--model x', false)).toBe('`Claude` --model x')
+})
+
+test('in an app, a short message from Claude stands on the right', async () => {
+  expect(saidByClaude('Look at x.ts too.\n', true)).toBe('| |\n|---:|\n| `Claude` Look at x.ts too. |')
+  expect(saidByClaude('Two things:\n\n- one\n- a | b', true)).toBe('| |\n|---:|\n| `Claude` Two things:<br>- one<br>- a \\| b |')
+  expect(saidByClaude('run `a \\| b`', true)).toBe('| |\n|---:|\n| `Claude` run `a \\| b` |')
+  // A long one, and what a cell cannot hold, stay on the left.
+  const long = 'word '.repeat(80).trim()
+  expect(saidByClaude(long, true)).toBe(`\`Claude\` ${long}`)
+  expect(saidByClaude('Run:\n```\nls\n```', true)).toBe('`Claude` Run:\n```\nls\n```')
 })
 
 test('a long report is handed back as a notice that says where it is, a short one as it is', async () => {

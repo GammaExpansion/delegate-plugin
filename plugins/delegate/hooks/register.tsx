@@ -25,7 +25,7 @@
 import type { EngineInterface, Register, TurnStepChunk, TurnStepInput, TurnStepResult } from 'claude-code'
 import type { Progress, SpawnRecord, TurnRecord } from '../types'
 import { AGENT_NAME, AGENT_SPECS, BACKENDS, PRODUCT, backendOfType, labelOf, titleOf } from './agents'
-import { deliveredText, endTurn, handBack, handBackFailed, latestMessage, noticeOf, row, saidByClaude, say } from './answer'
+import { deliveredText, endTurn, handBack, handBackFailed, isInApp, latestMessage, noticeOf, row, saidByClaude, say } from './answer'
 import { oneLine, runTurn, type ApprovalAnswer, type ApprovalRequest, type TurnControl } from './bridge'
 import { takeOptions } from './options'
 import { askedFor, covers, describe, grantFor, type Allowance, type Backend, type Grant } from './permissions'
@@ -858,8 +858,8 @@ export const register: Register = on => {
     const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
     if (run !== undefined && e.origin.kind !== 'task-notification' && received.text !== undefined) {
       run.received.push({ kind: e.origin.kind, text: received.text })
-      if (e.origin.kind === 'coordinator') run.words.push(saidByClaude(received.text))
       passOn(run, received.text)
+      if (e.origin.kind === 'coordinator') run.words.push(saidByClaude(received.text, await isInApp($)))
     }
     return received
   }).catch(($, e, next) => next(e))
@@ -872,7 +872,7 @@ export const register: Register = on => {
     if (e.agentId === undefined || e.origin.kind !== 'coordinator' || e.message.isMeta !== true || runs.has(e.agentId)) return appended
     if ((await delegateOf($, e.agentId)) === undefined) return appended
     const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
-    if (said !== '') saidBefore.set(e.agentId, [...(saidBefore.get(e.agentId) ?? []), saidByClaude(said)])
+    if (said !== '') saidBefore.set(e.agentId, [...(saidBefore.get(e.agentId) ?? []), saidByClaude(said, await isInApp($))])
     return appended
   }).catch(($, e, next) => next(e))
 

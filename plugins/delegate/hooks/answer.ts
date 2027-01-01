@@ -137,11 +137,29 @@ export function deliveredText(row: string): string {
 /** A line that Markdown reads as the start of a block: nothing can stand before it. */
 const STARTS_BLOCK = /^(?:[-*+]\s|[>|]|#{1,6}\s|\d+[.)]\s|```|~~~)/
 
+/** What a table's cell cannot hold: a code block, or another table. */
+const NOT_IN_CELL = /^\s*(?:```|~~~|\|)/m
+const ON_THE_RIGHT_AT_MOST = { length: 300, lines: 6 }
+
 /**
  * What Claude said to a delegate, as the subagent's own view shows it: with Claude's name
- * on it as a tag, since the delegate's words stand there too.
+ * on it as a tag, since the delegate's words stand there too. Where that view is an app's,
+ * a short message stands on the right, as what a person typed does in a chat. Markdown has
+ * no words for that but a table whose only column is aligned right. A terminal would draw
+ * the table's frame, and a long text is hard to read that way, so those stay on the left.
  */
-export function saidByClaude(text: string): string {
+export function saidByClaude(text: string, inApp: boolean): string {
   const said = text.trim()
+  const lines = said.split('\n').flatMap(line => (line.trim() === '' ? [] : [line.trim()]))
+  const isShort = said.length <= ON_THE_RIGHT_AT_MOST.length && lines.length <= ON_THE_RIGHT_AT_MOST.lines
+  if (inApp && isShort && !NOT_IN_CELL.test(said)) {
+    return `| |\n|---:|\n| \`Claude\` ${lines.join('<br>').replaceAll(/\\?\|/g, '\\|')} |`
+  }
   return `\`Claude\`${STARTS_BLOCK.test(said) ? '\n\n' : ' '}${said}`
+}
+
+/** Whether the session is shown in an app alone, and in no terminal. */
+export async function isInApp($: EngineInterface): Promise<boolean> {
+  const surfaces = await $.session.surfaces()
+  return surfaces.length > 0 && !surfaces.includes('terminal')
 }

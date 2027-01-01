@@ -865,10 +865,11 @@ export const register: Register = on => {
   }).catch(($, e, next) => next(e))
 
   // A message from Claude that starts a turn is the row the turn is made for. It is kept for
-  // the turn to show, as one that comes while a turn runs is shown by the hook above.
+  // the turn to show, as one that comes while a turn runs is shown by the hook above. The
+  // brief a delegate is started with is no such message: Claude Code shows that one itself.
   on('session.append', async ($, e, next) => {
     const appended = await next(e)
-    if (e.agentId === undefined || e.origin.kind !== 'coordinator' || runs.has(e.agentId)) return appended
+    if (e.agentId === undefined || e.origin.kind !== 'coordinator' || e.message.isMeta !== true || runs.has(e.agentId)) return appended
     if ((await delegateOf($, e.agentId)) === undefined) return appended
     const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
     if (said !== '') saidBefore.set(e.agentId, [...(saidBefore.get(e.agentId) ?? []), saidByClaude(said)])

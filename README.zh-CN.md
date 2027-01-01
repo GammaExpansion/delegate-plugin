@@ -18,7 +18,7 @@
 <br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/demo-desktop-dark.zh-CN.svg">
-  <img src="docs/media/demo-desktop-light.zh-CN.svg" width="1280" alt="Claude Code 桌面版。Codex 和 Antigravity 作为子代理，在后台各自检查同一个文件，对话旁边的面板里能看到它们。中途用户让 Codex 把 signOut() 也查一下，这条消息随后出现在 Codex 自己的界面里。最后 Claude 用表格对比两份报告。">
+  <img src="docs/media/demo-desktop-light.zh-CN.svg" width="1280" alt="Claude Code 桌面版。Codex 和 Antigravity 作为子代理，在后台各自检查同一个文件，对话旁边的面板里能看到它们。中途用户让 Codex 把 signOut() 也查一下，这条消息随后出现在 Codex 自己的界面里。Claude 用表格对比两份报告，接着用户让 DeepSeek 开个独立 worktree 去修，面板里能看到它正在跑。">
 </picture>
 </details>
 

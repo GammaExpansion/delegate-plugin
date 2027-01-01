@@ -850,28 +850,28 @@ export const register: Register = on => {
 
   // What is said to a delegate while its turn runs goes on to the backend. The message that
   // starts a turn does not come this way: the turn reads that one itself.
+  // Claude Code keeps what Claude says to a subagent out of that subagent's own view, where
+  // what a person types stands as typed. So it is shown there among the delegate's words,
+  // as a quote.
   on('session.receive', async ($, e, next) => {
     const received = await next(e)
     const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
     if (run !== undefined && e.origin.kind !== 'task-notification' && received.text !== undefined) {
       run.received.push({ kind: e.origin.kind, text: received.text })
+      if (e.origin.kind === 'coordinator') run.words.push(saidByClaude(received.text))
       passOn(run, received.text)
     }
     return received
   }).catch(($, e, next) => next(e))
 
-  // Claude Code keeps what Claude says to a subagent out of that subagent's own view, where
-  // what a person types stands as typed. So it is shown there among the delegate's words,
-  // quoted: at the next row, or at the first one of the turn it starts.
+  // A message from Claude that starts a turn is the row the turn is made for. It is kept for
+  // the turn to show, as one that comes while a turn runs is shown by the hook above.
   on('session.append', async ($, e, next) => {
     const appended = await next(e)
-    if (e.agentId === undefined || e.origin.kind !== 'coordinator' || e.message.isMeta !== true) return appended
+    if (e.agentId === undefined || e.origin.kind !== 'coordinator' || runs.has(e.agentId)) return appended
     if ((await delegateOf($, e.agentId)) === undefined) return appended
     const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
-    if (said === '') return appended
-    const run = runs.get(e.agentId)
-    if (run !== undefined) run.words.push(saidByClaude(said))
-    else saidBefore.set(e.agentId, [...(saidBefore.get(e.agentId) ?? []), saidByClaude(said)])
+    if (said !== '') saidBefore.set(e.agentId, [...(saidBefore.get(e.agentId) ?? []), saidByClaude(said)])
     return appended
   }).catch(($, e, next) => next(e))
 

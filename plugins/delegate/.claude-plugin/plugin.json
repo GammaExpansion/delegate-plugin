@@ -1,6 +1,6 @@
 {
   "name": "delegate",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Hand tasks to Codex, Antigravity, Grok or DeepSeek as Claude Code subagents, with the conversation's own permissions.",
   "author": {
     "name": "GammaExpansion",

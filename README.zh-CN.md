@@ -13,7 +13,7 @@
   <img src="docs/media/demo.zh-CN.svg" width="800" alt="Codex 和 Antigravity 作为 Claude Code 的子代理，在后台各自检查同一个文件。中途用户让 Codex 把 signOut() 也查一下。最后 Claude 对比了两份报告：两边都确认，如果刷新还没完成就调用 signOut()，请求一返回，token 又会被写回去；另外两个问题上，两边判断不同。">
 </p>
 <details>
-<summary><b>看看实际效果</b></summary>
+<summary><b>桌面版</b></summary>
 <br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/demo-desktop-dark.zh-CN.svg">

@@ -90,9 +90,6 @@ type Run = {
 /** The turn each delegate has in flight, by agent. */
 const runs = new Map<string, Run>()
 
-/** What Claude said to a delegate that has no turn in flight, by agent: shown once the turn it starts is. */
-const saidBefore = new Map<string, string[]>()
-
 /** The report of each delegate whose notice is on its way back, by agent: it is delivered in the notice's place. */
 const reports = new Map<string, string>()
 
@@ -460,7 +457,7 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     startedAt: Date.now(),
     label: labelOf(backend, null, null),
     line: 'starting',
-    words: saidBefore.get(agentId) ?? [],
+    words: [],
     cwd: null,
     control: null,
     offset: 0,
@@ -479,7 +476,6 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     settled: null,
     done: Promise.resolve(),
   }
-  saidBefore.delete(agentId)
   settle(run, runDelegate($, agentId, backend, run))
   return run
 }
@@ -850,9 +846,9 @@ export const register: Register = on => {
 
   // What is said to a delegate while its turn runs goes on to the backend. The message that
   // starts a turn does not come this way: the turn reads that one itself.
-  // Claude Code keeps what Claude says to a subagent out of that subagent's own view, where
-  // what a person types stands as typed. So it is shown there among the delegate's words,
-  // under Claude's name.
+  // The subagent's own view shows a message that starts a turn, and what a person types
+  // there, but not what Claude sends while a turn runs. So that is shown among the
+  // delegate's words, under Claude's name.
   on('session.receive', async ($, e, next) => {
     const received = await next(e)
     const run = e.agentId === undefined ? undefined : runs.get(e.agentId)
@@ -862,18 +858,6 @@ export const register: Register = on => {
       if (e.origin.kind === 'coordinator') run.words.push(saidByClaude(received.text, await isInApp($)))
     }
     return received
-  }).catch(($, e, next) => next(e))
-
-  // A message from Claude that starts a turn is the row the turn is made for. It is kept for
-  // the turn to show, as one that comes while a turn runs is shown by the hook above. The
-  // brief a delegate is started with is no such message: Claude Code shows that one itself.
-  on('session.append', async ($, e, next) => {
-    const appended = await next(e)
-    if (e.agentId === undefined || e.origin.kind !== 'coordinator' || e.message.isMeta !== true || runs.has(e.agentId)) return appended
-    if ((await delegateOf($, e.agentId)) === undefined) return appended
-    const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
-    if (said !== '') saidBefore.set(e.agentId, [...(saidBefore.get(e.agentId) ?? []), saidByClaude(said, await isInApp($))])
-    return appended
   }).catch(($, e, next) => next(e))
 
   // What a person types to a delegate in its own view raises no session.receive: it is seen

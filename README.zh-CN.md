@@ -2,7 +2,7 @@
   <picture>
     <source media="(max-width: 600px)" srcset="docs/media/hero-mobile.zh-CN.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.zh-CN.svg">
-    <img src="docs/media/hero-light.zh-CN.svg" width="840" alt="delegate — 把其他编程 agent 当成 Claude Code 原生子代理来用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，DeepSeek 写代码，Codex 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
+    <img src="docs/media/hero-light.zh-CN.svg" width="840" alt="delegate — 把其他编程 agent 当成 Claude Code 原生子代理来用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，DeepSeek 写代码，Codex 和 Antigravity 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
   </picture>
 </p>
 <p align="center">支持 <b>Codex</b> · <b>Antigravity</b> · <b>Grok</b>&nbsp;·&nbsp;<b>DeepSeek&nbsp;Harness</b></p>

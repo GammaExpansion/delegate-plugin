@@ -9,7 +9,7 @@
   <a href="#安装"><b>安装</b></a> · <a href="#常见用法">常见用法</a> · <a href="docs/usage.md">文档</a> · <a href="README.md">English</a> · 简体中文
 </p>
 
-<details name="demo">
+<details>
 <summary><b>终端</b></summary>
 <br>
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 <p align="center"><sub>来自真实运行记录</sub></p>
 </details>
-<details name="demo" open>
+<details open>
 <summary><b>桌面版</b></summary>
 <br>
 <p align="center">

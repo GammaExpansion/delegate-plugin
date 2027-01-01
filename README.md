@@ -9,7 +9,7 @@
   <a href="#install"><b>Install</b></a> · <a href="#recipes">Recipes</a> · <a href="docs/usage.md">Docs</a> · English · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-<details name="demo">
+<details>
 <summary><b>Terminal</b></summary>
 <br>
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 <p align="center"><sub>From a real run</sub></p>
 </details>
-<details name="demo" open>
+<details open>
 <summary><b>Desktop app</b></summary>
 <br>
 <p align="center">

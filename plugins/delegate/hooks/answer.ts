@@ -158,8 +158,10 @@ export function saidByClaude(text: string, inApp: boolean): string {
   return `\`Claude\`${STARTS_BLOCK.test(said) ? '\n\n' : ' '}${said}`
 }
 
-/** Whether the session is shown in an app alone, and in no terminal. */
-export async function isInApp($: EngineInterface): Promise<boolean> {
-  const surfaces = await $.session.surfaces()
-  return surfaces.length > 0 && !surfaces.includes('terminal')
+/**
+ * Whether the session is shown in no terminal. Where nothing shows it at this moment, as
+ * when an app has gone to the background, it is an app that will show it later.
+ */
+export async function isInApp($: Pick<EngineInterface, 'session'>): Promise<boolean> {
+  return !(await $.session.surfaces()).includes('terminal')
 }

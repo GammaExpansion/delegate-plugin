@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { titleOf } from '../hooks/agents'
-import { deliveredText, noticeOf, saidByClaude } from '../hooks/answer'
+import { deliveredText, isInApp, noticeOf, saidByClaude } from '../hooks/answer'
 import { takeOptions } from '../hooks/options'
 import { askedFor, covers, describe, grantFor } from '../hooks/permissions'
 
@@ -164,6 +164,15 @@ test('in an app, a short message from Claude stands on the right', async () => {
   const long = 'word '.repeat(80).trim()
   expect(saidByClaude(long, true)).toBe(`\`Claude\` ${long}`)
   expect(saidByClaude('Run:\n```\nls\n```', true)).toBe('`Claude` Run:\n```\nls\n```')
+})
+
+test('only a terminal keeps messages from Claude on the left', async () => {
+  const shownIn = (...surfaces: string[]) => isInApp({ session: { surfaces: async () => surfaces } } as never)
+  expect(await shownIn('desktop')).toBe(true)
+  expect(await shownIn('terminal')).toBe(false)
+  expect(await shownIn('terminal', 'mobile')).toBe(false)
+  // An app that is not connected just now.
+  expect(await shownIn()).toBe(true)
 })
 
 test('a long report is handed back as a notice that says where it is, a short one as it is', async () => {

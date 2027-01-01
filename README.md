@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/demo.svg" width="800" alt="Codex and Antigravity review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and they differ on two other findings.">
+  <img src="docs/media/demo.svg" width="800" alt="Codex and Antigravity review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and they differ on two other findings. The user then has DeepSeek fix them in its own worktree.">
 </p>
 <details>
 <summary><b>Desktop App</b></summary>

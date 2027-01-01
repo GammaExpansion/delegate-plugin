@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="613" viewBox="0 0 800 613" role="img" aria-labelledby="t d">
-<title id="t">Codex and Antigravity reviewing the same file as subagents in Claude Code</title>
-<desc id="d">Claude Code terminal. The user asks for Codex and Antigravity to each review src/auth.ts for race conditions in the background, then says: Tell Codex to check signOut() too. Both agents finish, Codex in 34 seconds and Antigravity in 1 minute 51 seconds. Claude compares their findings in a table: both confirm that a refresh in flight restores the token after signOut(), and they differ on two others.</desc>
-<rect x="0.5" y="0.5" width="799" height="612" rx="10" fill="#0d1117" stroke="#30363d"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="716" viewBox="0 0 800 716" role="img" aria-labelledby="t d">
+<title id="t">Codex and Antigravity review a file and DeepSeek fixes it, as subagents in Claude Code</title>
+<desc id="d">Claude Code terminal. The user asks for Codex and Antigravity to each review src/auth.ts for race conditions in the background, then says: Tell Codex to check signOut() too. Both agents finish, Codex in 34 seconds and Antigravity in 1 minute 51 seconds. Claude compares their findings in a table: both confirm that a refresh in flight restores the token after signOut(), and they differ on two others. The user then has DeepSeek fix them in its own worktree.</desc>
+<rect x="0.5" y="0.5" width="799" height="715" rx="10" fill="#0d1117" stroke="#30363d"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
 <rect x="16" y="26" width="768" height="54" rx="6" fill="#1f2630"/>
 <rect x="16" y="26" width="3" height="54" rx="1.5" fill="#d2a8ff"/>
@@ -48,5 +48,12 @@
 <text x="32" y="562" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
 <text x="52" y="562" xml:space="preserve"><tspan fill="#e6edf3">I&#x27;d fix the sign-out race first, then share the in-flight refresh and tie</tspan></text>
 <text x="52" y="583" xml:space="preserve"><tspan fill="#e6edf3">it to the account.</tspan></text>
+<rect x="16" y="603" width="768" height="33" rx="6" fill="#1f2630"/>
+<rect x="16" y="603" width="3" height="33" rx="1.5" fill="#d2a8ff"/>
+<text x="32" y="624" xml:space="preserve"><tspan fill="#d2a8ff" font-weight="600">❯</tspan></text>
+<text x="52" y="624" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">Have DeepSeek fix that in its own worktree</tspan></text>
+<text x="32" y="665" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="665" xml:space="preserve"><tspan fill="#8b949e">delegate:dsh </tspan><tspan fill="#39c5cf">(DeepSeek: fix the races in auth.ts)</tspan></text>
+<text x="52" y="686" xml:space="preserve"><tspan fill="#8b949e">└ Backgrounded agent</tspan></text>
 </g>
 </svg>

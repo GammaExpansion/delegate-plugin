@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="614" viewBox="0 0 800 614" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="653" viewBox="0 0 800 653" role="img" aria-labelledby="t d">
 <title id="t">Codex and Antigravity review a file and DeepSeek fixes it, as subagents in Claude Code</title>
 <desc id="d">Claude Code terminal. The user asks for Codex and Antigravity to each review src/auth.ts for race conditions in the background, then says: Tell Codex to check signOut() too. Both agents finish, Codex in 34 seconds and Antigravity in 1 minute 51 seconds. Claude compares their findings in a table: both confirm that a refresh in flight restores the token after signOut(), and Antigravity alone raises a third finding. The user then has DeepSeek fix them in its own worktree, and Claude will review the diff.</desc>
-<rect x="0.5" y="0.5" width="799" height="613" rx="10" fill="#0d1117" stroke="#30363d"/>
+<rect x="0.5" y="0.5" width="799" height="652" rx="10" fill="#0d1117" stroke="#30363d"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', 'Liberation Mono', monospace" font-size="14">
 <rect x="16" y="26" width="768" height="54" rx="6" fill="#1f2630"/>
 <rect x="16" y="26" width="3" height="54" rx="1.5" fill="#d2a8ff"/>
@@ -22,31 +22,31 @@
 <text x="52" y="262" xml:space="preserve"><tspan fill="#e6edf3">Agent &quot;</tspan><tspan fill="#79c0ff">Codex: review auth.ts for races</tspan><tspan fill="#e6edf3">&quot; finished </tspan><tspan fill="#8b949e">· 34s</tspan></text>
 <text x="32" y="283" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
 <text x="52" y="283" xml:space="preserve"><tspan fill="#e6edf3">Agent &quot;</tspan><tspan fill="#ffa657">Antigravity: review auth.ts for races</tspan><tspan fill="#e6edf3">&quot; finished </tspan><tspan fill="#8b949e">· 1m 51s</tspan></text>
-<text x="392" y="316" xml:space="preserve"><tspan fill="#79c0ff" font-weight="600">Codex</tspan></text>
-<text x="564" y="316" xml:space="preserve"><tspan fill="#ffa657" font-weight="600">Antigravity</tspan></text>
-<line x1="52" y1="325" x2="768" y2="325" stroke="#30363d"/>
-<text x="52" y="346" xml:space="preserve"><tspan fill="#e6edf3">A late refresh undoes signOut()</tspan></text>
-<text x="392" y="346" xml:space="preserve"><tspan fill="#ff7b72">Confirmed, High</tspan></text>
-<text x="564" y="346" xml:space="preserve"><tspan fill="#ff7b72">Confirmed, High</tspan></text>
-<line x1="52" y1="357" x2="768" y2="357" stroke="#30363d"/>
-<text x="52" y="378" xml:space="preserve"><tspan fill="#e6edf3">Concurrent calls refresh twice</tspan></text>
-<text x="392" y="378" xml:space="preserve"><tspan fill="#e3b341">Confirmed, Medium</tspan></text>
-<text x="564" y="378" xml:space="preserve"><tspan fill="#e3b341">Confirmed, Medium</tspan></text>
-<line x1="52" y1="389" x2="768" y2="389" stroke="#30363d"/>
-<text x="52" y="410" xml:space="preserve"><tspan fill="#e6edf3">expiresAt is set too late</tspan></text>
-<text x="392" y="410" xml:space="preserve"><tspan fill="#8b949e">Not raised</tspan></text>
-<text x="564" y="410" xml:space="preserve"><tspan fill="#8b949e">Speculative, Low–Medium</tspan></text>
-<line x1="52" y1="421" x2="768" y2="421" stroke="#30363d"/>
-<text x="32" y="452" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
-<text x="52" y="452" xml:space="preserve"><tspan fill="#e6edf3">I&#x27;d fix the sign-out race first, then share the in-flight refresh.</tspan></text>
-<rect x="16" y="472" width="768" height="33" rx="6" fill="#1f2630"/>
-<rect x="16" y="472" width="3" height="33" rx="1.5" fill="#d2a8ff"/>
-<text x="32" y="493" xml:space="preserve"><tspan fill="#d2a8ff" font-weight="600">❯</tspan></text>
-<text x="52" y="493" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">Have DeepSeek fix that in its own worktree</tspan></text>
-<text x="32" y="534" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
-<text x="52" y="534" xml:space="preserve"><tspan fill="#e6edf3">delegate:dsh </tspan><tspan fill="#39c5cf">(DeepSeek: fix the races in auth.ts)</tspan></text>
-<text x="52" y="555" xml:space="preserve"><tspan fill="#8b949e">└ Backgrounded agent</tspan></text>
-<text x="32" y="584" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
-<text x="52" y="584" xml:space="preserve"><tspan fill="#e6edf3">DeepSeek is on it, in its own worktree. I&#x27;ll review its diff when it&#x27;s done.</tspan></text>
+<text x="392" y="323" xml:space="preserve"><tspan fill="#79c0ff" font-weight="600">Codex</tspan></text>
+<text x="564" y="323" xml:space="preserve"><tspan fill="#ffa657" font-weight="600">Antigravity</tspan></text>
+<line x1="52" y1="336" x2="768" y2="336" stroke="#30363d"/>
+<text x="52" y="361" xml:space="preserve"><tspan fill="#e6edf3">A late refresh undoes signOut()</tspan></text>
+<text x="392" y="361" xml:space="preserve"><tspan fill="#ff7b72">Confirmed, High</tspan></text>
+<text x="564" y="361" xml:space="preserve"><tspan fill="#ff7b72">Confirmed, High</tspan></text>
+<line x1="52" y1="376" x2="768" y2="376" stroke="#30363d"/>
+<text x="52" y="401" xml:space="preserve"><tspan fill="#e6edf3">Concurrent calls refresh twice</tspan></text>
+<text x="392" y="401" xml:space="preserve"><tspan fill="#e3b341">Confirmed, Medium</tspan></text>
+<text x="564" y="401" xml:space="preserve"><tspan fill="#e3b341">Confirmed, Medium</tspan></text>
+<line x1="52" y1="416" x2="768" y2="416" stroke="#30363d"/>
+<text x="52" y="441" xml:space="preserve"><tspan fill="#e6edf3">expiresAt is set too late</tspan></text>
+<text x="392" y="441" xml:space="preserve"><tspan fill="#8b949e">Not raised</tspan></text>
+<text x="564" y="441" xml:space="preserve"><tspan fill="#8b949e">Speculative, Low–Medium</tspan></text>
+<line x1="52" y1="456" x2="768" y2="456" stroke="#30363d"/>
+<text x="32" y="491" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="491" xml:space="preserve"><tspan fill="#e6edf3">I&#x27;d fix the sign-out race first, then share the in-flight refresh.</tspan></text>
+<rect x="16" y="511" width="768" height="33" rx="6" fill="#1f2630"/>
+<rect x="16" y="511" width="3" height="33" rx="1.5" fill="#d2a8ff"/>
+<text x="32" y="532" xml:space="preserve"><tspan fill="#d2a8ff" font-weight="600">❯</tspan></text>
+<text x="52" y="532" xml:space="preserve"><tspan fill="#e6edf3" font-weight="600">Have DeepSeek fix that in its own worktree</tspan></text>
+<text x="32" y="573" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="573" xml:space="preserve"><tspan fill="#e6edf3">delegate:dsh </tspan><tspan fill="#39c5cf">(DeepSeek: fix the races in auth.ts)</tspan></text>
+<text x="52" y="594" xml:space="preserve"><tspan fill="#8b949e">└ Backgrounded agent</tspan></text>
+<text x="32" y="623" xml:space="preserve"><tspan fill="#7ee787">●</tspan></text>
+<text x="52" y="623" xml:space="preserve"><tspan fill="#e6edf3">DeepSeek is on it, in its own worktree. I&#x27;ll review its diff when it&#x27;s done.</tspan></text>
 </g>
 </svg>

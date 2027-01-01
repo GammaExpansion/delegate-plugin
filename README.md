@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/demo.svg" width="800" alt="Codex and Antigravity review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and they differ on two other findings.">
+  <img src="docs/media/demo.svg" width="800" alt="Codex and Antigravity review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and Antigravity alone raises a third finding. The user then has DeepSeek fix them in its own worktree, and Claude will review the diff.">
 </p>
 <details>
 <summary><b>Desktop App</b></summary>
 <br>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/demo-desktop-dark.svg">
-  <img src="docs/media/demo-desktop-light.svg" width="1280" alt="The Claude Code desktop app. Codex and Antigravity review the same file in the background as subagents, listed in a pane beside the chat. Halfway through, the user tells Codex to check signOut() too, and the message shows up in Codex’s own view. Claude then compares the two reports in a table.">
+  <img src="docs/media/demo-desktop-light.svg" width="1280" alt="The Claude Code desktop app. Codex and Antigravity review the same file in the background as subagents, listed in a pane beside the chat. Halfway through, the user tells Codex to check signOut() too, and the message shows up in Codex’s own view. Claude then compares the two reports in a table. The user has DeepSeek fix what they found in its own worktree, and the pane shows it running.">
 </picture>
 </details>
 

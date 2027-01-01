@@ -2,7 +2,7 @@
   <picture>
     <source media="(max-width: 600px)" srcset="docs/media/hero-mobile.zh-CN.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.zh-CN.svg">
-    <img src="docs/media/hero-light.zh-CN.svg" width="840" alt="delegate — 把其他编程 agent 当成 Claude Code 原生子代理来用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，DeepSeek 写代码，Codex 和 Antigravity 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
+    <img src="docs/media/hero-light.zh-CN.svg" width="840" alt="delegate — 把其他编程 agent 当成 Claude Code 原生子代理来用。不用离开 Claude Code，把手里的其他订阅也用起来。Claude 定方案，Codex 写代码，Antigravity 做 review。或者把同一个问题丢给它们，看看分歧在哪儿。">
   </picture>
 </p>
 <p align="center">支持 <b>Codex</b> · <b>Antigravity</b> · <b>Grok</b>&nbsp;·&nbsp;<b>DeepSeek&nbsp;Harness</b></p>
@@ -39,15 +39,6 @@ delegate 启动的都是原生子代理。你可以随时看进度、[中途改�
 ## 常见用法
 
 直接跟 Claude 说你想做什么，它会自己选子代理。
-
-### DeepSeek 干活，Claude 把关
-
-```text
-给 src/api.ts 加上失败重试。你先定方案，再让 DeepSeek 开个独立 worktree 去写。
-写完你先 review 一遍它的 diff，再给我看。
-```
-
-跟你对话的还是 Claude，方案由它定，最后也由它把关。读代码、写代码、跑测试这些耗 token 的活，走的都是你的 DeepSeek 账号。换成 Codex、Gemini 或 Grok 来干也一样。
 
 ### 一份 diff，两家一起 review
 

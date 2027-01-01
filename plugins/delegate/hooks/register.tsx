@@ -25,7 +25,7 @@
 import type { EngineInterface, Register, TurnStepChunk, TurnStepInput, TurnStepResult } from 'claude-code'
 import type { Progress, SpawnRecord, TurnRecord } from '../types'
 import { AGENT_NAME, AGENT_SPECS, BACKENDS, PRODUCT, backendOfType, labelOf, titleOf } from './agents'
-import { deliveredText, endTurn, handBack, handBackFailed, latestMessage, noticeOf, row, say } from './answer'
+import { deliveredText, endTurn, handBack, handBackFailed, latestMessage, noticeOf, row, saidByClaude, say } from './answer'
 import { oneLine, runTurn, type ApprovalAnswer, type ApprovalRequest, type TurnControl } from './bridge'
 import { takeOptions } from './options'
 import { askedFor, covers, describe, grantFor, type Allowance, type Backend, type Grant } from './permissions'
@@ -89,6 +89,9 @@ type Run = {
 
 /** The turn each delegate has in flight, by agent. */
 const runs = new Map<string, Run>()
+
+/** What Claude said to a delegate that has no turn in flight, by agent: shown once the turn it starts is. */
+const saidBefore = new Map<string, string[]>()
 
 /** The report of each delegate whose notice is on its way back, by agent: it is delivered in the notice's place. */
 const reports = new Map<string, string>()
@@ -457,7 +460,7 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     startedAt: Date.now(),
     label: labelOf(backend, null, null),
     line: 'starting',
-    words: [],
+    words: saidBefore.get(agentId) ?? [],
     cwd: null,
     control: null,
     offset: 0,
@@ -476,6 +479,7 @@ function startRun($: EngineInterface, turnId: string, agentId: string, backend: 
     settled: null,
     done: Promise.resolve(),
   }
+  saidBefore.delete(agentId)
   settle(run, runDelegate($, agentId, backend, run))
   return run
 }
@@ -854,6 +858,21 @@ export const register: Register = on => {
       passOn(run, received.text)
     }
     return received
+  }).catch(($, e, next) => next(e))
+
+  // Claude Code keeps what Claude says to a subagent out of that subagent's own view, where
+  // what a person types stands as typed. So it is shown there among the delegate's words,
+  // quoted: at the next row, or at the first one of the turn it starts.
+  on('session.append', async ($, e, next) => {
+    const appended = await next(e)
+    if (e.agentId === undefined || e.origin.kind !== 'coordinator' || e.message.isMeta !== true) return appended
+    if ((await delegateOf($, e.agentId)) === undefined) return appended
+    const said = deliveredText(e.message.content.flatMap(block => (block.type === 'text' ? [block.text] : [])).join('\n'))
+    if (said === '') return appended
+    const run = runs.get(e.agentId)
+    if (run !== undefined) run.words.push(saidByClaude(said))
+    else saidBefore.set(e.agentId, [...(saidBefore.get(e.agentId) ?? []), saidByClaude(said)])
+    return appended
   }).catch(($, e, next) => next(e))
 
   // What a person types to a delegate in its own view raises no session.receive: it is seen

@@ -133,3 +133,14 @@ export function deliveredText(row: string): string {
     .replace(/\n\n(?:This is how Claude Code surfaces|Address (?:this|the message above))[^\n]*$/, '')
     .trim()
 }
+
+/**
+ * What Claude said to a delegate, as the subagent's own view shows it: as a quote with
+ * Claude's name on it, since the delegate's words stand there too.
+ */
+export function saidByClaude(text: string): string {
+  return `**Claude:** ${text.trim()}`
+    .split('\n')
+    .map(line => `> ${line}`.trimEnd())
+    .join('\n')
+}

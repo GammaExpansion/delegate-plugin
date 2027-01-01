@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { titleOf } from '../hooks/agents'
-import { deliveredText, noticeOf } from '../hooks/answer'
+import { deliveredText, noticeOf, saidByClaude } from '../hooks/answer'
 import { takeOptions } from '../hooks/options'
 import { askedFor, covers, describe, grantFor } from '../hooks/permissions'
 
@@ -145,6 +145,11 @@ test('a message typed to a delegate is taken out of what Claude Code writes arou
   expect(deliveredText('')).toBe('')
   // Tags in the message itself are the person's own words.
   expect(deliveredText(typed('Look for <system-reminder> in x.ts'))).toBe('Look for <system-reminder> in x.ts')
+})
+
+test('what Claude says to a delegate is shown as a quote with its name', async () => {
+  expect(saidByClaude('Look at x.ts too.\n')).toBe('> **Claude:** Look at x.ts too.')
+  expect(saidByClaude('Two things:\n\n- one\n- two')).toBe('> **Claude:** Two things:\n>\n> - one\n> - two')
 })
 
 test('a long report is handed back as a notice that says where it is, a short one as it is', async () => {

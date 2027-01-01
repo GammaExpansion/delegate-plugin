@@ -1,12 +1,12 @@
 # delegate at work
 
-Two reviewers in the background, and a change of mind halfway.
+Two reviewers in the background, a change of mind halfway, and DeepSeek to fix what they found.
 
 [README](../README.md) · English · [简体中文](demo.zh-CN.md)
 
 ## Desktop app
 
-Every delegate is listed under Background tasks. Open one to watch it work, or to type to it. Here, DeepSeek gets to fix what the two reviewers found.
+Every delegate is listed under Background tasks. Open one to watch it work, or to type to it.
 
 <p align="center">
   <picture>
@@ -17,8 +17,8 @@ Every delegate is listed under Background tasks. Open one to watch it work, or t
 
 ## Terminal
 
-The delegates that are running are listed under the prompt, each with its time. Press ↓ to manage them. From a real run.
+The delegates that are running are listed under the prompt, each with its time. Press ↓ to manage them.
 
 <p align="center">
-  <img src="media/demo-terminal.svg" width="800" alt="Codex and Antigravity review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and they differ on two other findings.">
+  <img src="media/demo-terminal.svg" width="800" alt="Codex and Antigravity review the same file in the background as Claude Code subagents. Halfway through, the user tells Codex to check signOut() too. Claude then compares the two reports: both confirm that a refresh in flight restores the token after signOut(), and Antigravity alone raises a third finding. The user then has DeepSeek fix them in its own worktree, and Claude will review the diff.">
 </p>
